@@ -20,32 +20,29 @@ public final class DropZonePanel extends JPanel {
     public DropZonePanel() {
         setLayout(new GridBagLayout());
         setOpaque(false);
-        setPreferredSize(new Dimension(100, 128));
+        // Compact strip — leave vertical space for the file list + scrollbar
+        setPreferredSize(new Dimension(100, 56));
+        setMinimumSize(new Dimension(100, 48));
+        setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        JPanel inner = new JPanel();
+        JPanel inner = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
         inner.setOpaque(false);
-        inner.setLayout(new BoxLayout(inner, BoxLayout.Y_AXIS));
 
-        icon = new JLabel("⬆", SwingConstants.CENTER);
-        icon.setAlignmentX(Component.CENTER_ALIGNMENT);
-        icon.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 28));
+        icon = new JLabel("⬆");
+        icon.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 18));
         icon.setForeground(UiTheme.ACCENT_SOFT);
 
-        title = new JLabel("Drop files to share with the class", SwingConstants.CENTER);
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        title = new JLabel("Drop files to share with the class");
         title.setForeground(UiTheme.TEXT);
         title.setFont(UiTheme.UI_BOLD);
 
-        subtitle = new JLabel("PDF · images · notes · code · zip  ·  click to browse  ·  max 100 MB", SwingConstants.CENTER);
-        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        subtitle = new JLabel("PDF · images · docs · zip · click to browse · max 100 MB");
         subtitle.setForeground(UiTheme.MUTED);
         subtitle.setFont(UiTheme.UI_SMALL);
 
         inner.add(icon);
-        inner.add(Box.createVerticalStrut(8));
         inner.add(title);
-        inner.add(Box.createVerticalStrut(4));
         inner.add(subtitle);
         add(inner);
 
@@ -97,7 +94,7 @@ public final class DropZonePanel extends JPanel {
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        int arc = 18;
+        int arc = 12;
         RoundRectangle2D.Float shape = new RoundRectangle2D.Float(1, 1, getWidth() - 3, getHeight() - 3, arc, arc);
 
         g2.setColor(active ? new Color(15, 158, 145, 55) : new Color(15, 158, 145, 22));

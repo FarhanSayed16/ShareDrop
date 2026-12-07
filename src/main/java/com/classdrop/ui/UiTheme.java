@@ -25,7 +25,8 @@ public final class UiTheme {
     public static final Font UI_BOLD = new Font("Segoe UI Semibold", Font.BOLD, 13);
     public static final Font UI_SMALL = new Font("Segoe UI", Font.PLAIN, 12);
     public static final Font UI_SMALL_BOLD = new Font("Segoe UI Semibold", Font.BOLD, 12);
-    public static final Font BRAND = new Font("Segoe UI Semibold", Font.BOLD, 24);
-    public static final Font CODE = new Font("Consolas", Font.BOLD, 42);
+    public static final Font BRAND = new Font("Segoe UI Semibold", Font.BOLD, 22);
+    public static final Font CODE = new Font("Consolas", Font.BOLD, 40);
     public static final Font MONO = new Font("Consolas", Font.PLAIN, 12);
+    public static final Font BUTTON = new Font("Segoe UI Semibold", Font.PLAIN, 12);
 }

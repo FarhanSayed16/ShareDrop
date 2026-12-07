@@ -1,7 +1,6 @@
 package com.classdrop.ui;
 
 import com.formdev.flatlaf.FlatDarkLaf;
-import com.formdev.flatlaf.FlatLaf;
 
 import javax.swing.UIManager;
 import java.awt.Color;
@@ -45,6 +44,18 @@ public final class UiLookAndFeel {
             UIManager.put("Button.font", new Font("Segoe UI Semibold", Font.PLAIN, 13));
             UIManager.put("defaultFont", new Font("Segoe UI", Font.PLAIN, 13));
             UIManager.put("TitlePane.unifiedBackground", true);
+
+            // File chooser — calmer FlatLaf chrome
+            UIManager.put("FileChooser.useSystemExtensionHiding", true);
+            UIManager.put("FileChooser.background", UiTheme.BG);
+            UIManager.put("List.background", UiTheme.SURFACE);
+            UIManager.put("List.foreground", UiTheme.TEXT);
+            UIManager.put("List.selectionBackground", new Color(15, 158, 145, 80));
+            UIManager.put("List.selectionForeground", UiTheme.TEXT);
+            UIManager.put("Tree.background", UiTheme.SURFACE);
+            UIManager.put("Tree.foreground", UiTheme.TEXT);
+            UIManager.put("ToolBar.background", UiTheme.SURFACE);
+            UIManager.put("ComboBox.selectionBackground", new Color(15, 158, 145, 100));
         } catch (Exception e) {
             System.err.println("[ClassDrop] FlatLaf unavailable, using system L&F: " + e.getMessage());
         }

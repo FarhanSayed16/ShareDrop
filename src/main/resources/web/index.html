@@ -3,110 +3,103 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ClassDrop — Classroom Drop Box</title>
+    <meta name="theme-color" content="#0b1220">
+    <title>ClassDrop</title>
     <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
     <div class="container">
         <header class="header">
             <div class="logo">
-                <span class="logo-icon">📦</span>
+                <div class="logo-mark" aria-hidden="true">CD</div>
                 <h1>ClassDrop</h1>
             </div>
             <p class="tagline">In the room, in the browser, off the cloud.</p>
+            <p class="support-line">Join with the room code from the host laptop.</p>
         </header>
 
-        <!-- Keep-Open Notice Banner -->
-        <div class="banner">
-            ⚠️ <strong>Host Notice:</strong> Files stay available only while the host laptop keeps ClassDrop running.
+        <div class="banner banner-host">
+            Files stay available only while the host keeps ClassDrop running.
         </div>
-        <div id="internet-banner" class="banner" style="display:none; background:rgba(245,158,11,0.18); border-color:rgba(245,158,11,0.4);">
-            <strong>Internet mode</strong> — anyone with the link + passphrase can join while the host is online.
+        <div id="internet-banner" class="banner banner-warn" style="display:none;">
+            <strong>Internet mode</strong> — link + passphrase required while the host is online.
         </div>
-        <div id="offline-banner" class="banner" style="display:none; background:rgba(15,158,145,0.15); border-color:rgba(15,158,145,0.35);">
-            <strong>Offline hub</strong> — if your phone says “No Internet”, that is normal on the teacher hotspot. Stay on this Wi-Fi and join with the room code.
-            <br><a href="/connect" style="color:inherit; text-decoration:underline;">Connection help</a>
-            · Tip: turn <strong>off mobile data</strong> while joining.
+        <div id="offline-banner" class="banner" style="display:none;">
+            <strong>Offline hub</strong> — if your phone says “No Internet”, stay on the teacher hotspot.
+            <a href="/connect">Connection help</a>
+            · Turn <strong>off mobile data</strong> while joining.
         </div>
 
-        <!-- Section 1: Join Form -->
         <div id="join-section" class="card">
-            <h2>Join Classroom Room</h2>
-            <p class="hint">Enter the 6-digit code shown on the host laptop screen or scanned from the QR code.</p>
-            <div id="connect-troubleshoot" class="hint" style="margin-bottom:12px; display:none;">
-                Cannot join? You must be on the <strong>teacher hotspot Wi‑Fi</strong> (not campus Wi‑Fi). Turn off mobile data, then retry.
-                <a href="/connect">Full offline connect guide</a>
+            <h2>Join room</h2>
+            <p class="hint">Enter the 6-digit code shown on the host screen or opened from the QR link.</p>
+            <div id="connect-troubleshoot" class="hint" style="display:none; margin-bottom:12px;">
+                Cannot join? Use the <strong>teacher hotspot Wi‑Fi</strong> (not campus Wi‑Fi), turn off mobile data, then retry.
+                <a href="/connect">Full connect guide</a>
             </div>
             <form id="join-form">
                 <div class="form-group">
-                    <label for="room-code">6-Digit Room Code</label>
-                    <input type="text" id="room-code" maxlength="6" placeholder="e.g. 482917" autocomplete="off" required>
+                    <label for="room-code">Room code</label>
+                    <input type="text" id="room-code" maxlength="6" inputmode="numeric" placeholder="482917" autocomplete="off" required>
                 </div>
                 <div class="form-group">
-                    <label for="display-name">Your Name</label>
-                    <input type="text" id="display-name" placeholder="e.g. Farhan" required>
+                    <label for="display-name">Your name</label>
+                    <input type="text" id="display-name" placeholder="Farhan" required>
                 </div>
                 <div class="form-group" id="passphrase-group" style="display:none;">
-                    <label for="room-passphrase">Room Passphrase</label>
-                    <input type="password" id="room-passphrase" placeholder="Ask the host for the passphrase" autocomplete="off">
-                    <p class="hint" style="margin-top:6px;">Required when the host enabled Internet Share.</p>
+                    <label for="room-passphrase">Room passphrase</label>
+                    <input type="password" id="room-passphrase" placeholder="From the host" autocomplete="off">
+                    <p class="hint" style="margin-top:6px; margin-bottom:0;">Required when the host enabled Internet Share.</p>
                 </div>
                 <div class="form-group" id="offline-confirm-group">
-                    <label style="display:flex; gap:10px; align-items:flex-start; font-weight:500;">
-                        <input type="checkbox" id="offline-confirm" style="margin-top:4px;">
-                        <span>I am on the <strong>teacher hotspot Wi‑Fi</strong> and mobile data is <strong>OFF</strong> (recommended for offline join).</span>
+                    <label class="check-label" for="offline-confirm">
+                        <input type="checkbox" id="offline-confirm">
+                        <span>I am on the teacher hotspot and mobile data is off (recommended).</span>
                     </label>
                 </div>
-                <button type="submit" id="btn-join" class="btn btn-primary">Join Room</button>
+                <button type="submit" id="btn-join" class="btn btn-primary">Join room</button>
             </form>
             <div id="join-error" class="error-msg" style="display:none;"></div>
         </div>
 
-        <!-- Section 2: Connected Room Dashboard (Hidden before join) -->
         <div id="room-section" class="card" style="display:none;">
             <div class="room-status-bar">
                 <div>
-                    <span class="status-indicator"></span>
+                    <span class="status-indicator" aria-hidden="true"></span>
                     <span id="connected-user">Connected</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <button id="btn-toggle-qr" type="button" class="btn btn-secondary btn-small">📱 QR</button>
+                    <button id="btn-toggle-qr" type="button" class="btn btn-secondary btn-small">Show QR</button>
                     <span id="session-code-badge" class="badge">Code: ------</span>
                 </div>
             </div>
 
-            <!-- QR Display for Peers (Toggleable) -->
-            <div id="qr-container" style="display:none; text-align:center; padding:15px; margin-bottom:15px; background:rgba(0,0,0,0.25); border-radius:8px;">
-                <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;">Have a classmate scan this to join:</p>
-                <img id="qr-img" src="/qr" alt="Room QR Code" style="width:180px; height:180px; border-radius:8px; background:white; padding:6px;">
+            <div id="qr-container" style="display:none;">
+                <p class="hint" style="margin-bottom:10px;">Classmates can scan this to join:</p>
+                <img id="qr-img" src="/qr" alt="Room QR code">
             </div>
 
-            <!-- Upload Drop Zone -->
             <div id="drop-zone" class="drop-zone">
                 <div class="drop-content">
-                    <span class="upload-icon">📤</span>
-                    <p><strong>Drop files here to share</strong></p>
+                    <p><strong>Drop files to share</strong></p>
                     <p class="sub-hint">PDF, images, notes, code — or browse. Max 100 MB each.</p>
                     <input type="file" id="file-input" multiple style="display:none;">
-                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('file-input').click()">Browse Files</button>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('file-input').click()">Browse files</button>
                 </div>
             </div>
 
-            <!-- Upload Progress -->
             <div id="upload-progress-list" class="progress-list"></div>
-
             <div id="room-stats" class="room-stats" aria-live="polite">Connecting…</div>
 
-            <!-- Files in Room -->
             <div class="section-title">
-                <h3>Files Shared in This Room</h3>
+                <h3>Files in this room</h3>
                 <div class="section-actions">
-                    <a id="btn-download-zip" class="btn btn-secondary btn-small" href="#" style="display:none;">⬇ Download All (ZIP)</a>
-                    <button id="btn-refresh-files" class="btn btn-small">↻ Refresh</button>
+                    <a id="btn-download-zip" class="btn btn-secondary btn-small" href="#" style="display:none;">Download all</a>
+                    <button id="btn-refresh-files" class="btn btn-small btn-secondary">Refresh</button>
                 </div>
             </div>
             <div id="file-list" class="file-list">
-                <p class="empty-hint">No files shared yet. Be the first to drop one!</p>
+                <p class="empty-hint">No files shared yet.</p>
             </div>
 
             <div id="preview-modal" class="preview-modal" style="display:none;" role="dialog" aria-modal="true">
@@ -116,28 +109,28 @@
                 </div>
             </div>
 
-            <!-- Shared Clipboard -->
             <div class="section-title">
-                <h3>Shared Classroom Clipboard</h3>
+                <h3>Classroom clipboard</h3>
             </div>
             <div class="clipboard-box">
-                <textarea id="clipboard-input" rows="3" placeholder="Share code snippets, formulas, or assignment links with everyone..."></textarea>
+                <textarea id="clipboard-input" rows="3" placeholder="Share code, formulas, or assignment links…"></textarea>
                 <div class="clipboard-actions">
                     <select id="clipboard-lang" class="input-small">
-                        <option value="text">Plain Text</option>
+                        <option value="text">Plain text</option>
                         <option value="java">Java</option>
                         <option value="python">Python</option>
                         <option value="sql">SQL</option>
                     </select>
-                    <button id="btn-post-clipboard" class="btn btn-primary btn-small">Post Snippet</button>
+                    <button id="btn-post-clipboard" class="btn btn-primary btn-small">Post snippet</button>
                 </div>
             </div>
             <div id="clipboard-list" class="clipboard-list"></div>
         </div>
 
         <footer class="footer">
-            <a href="/about">About ClassDrop</a> &bull;
-            <a href="/privacy">Privacy & Cloud vs ClassDrop</a> &bull;
+            <a href="/about">About</a> &bull;
+            <a href="/privacy">Privacy</a> &bull;
+            <a href="/connect">Connect help</a> &bull;
             <span>KJSIM MCA</span>
         </footer>
     </div>
