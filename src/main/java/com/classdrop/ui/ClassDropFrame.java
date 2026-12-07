@@ -56,6 +56,8 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
     private JPasswordField txtHotspotPassword;
     private JLabel lblQrNotReady;
     private JLabel lblWifiQrImage;
+    private JPanel wifiQrCard;
+    private JPanel qrRow;
     private DropFolderWatcher dropFolderWatcher;
     private boolean firewallPromptShown = false;
 
@@ -141,8 +143,8 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
 
     private void initUi() {
         setTitle("ClassDrop - Host Classroom Hub");
-        setSize(1020, 760);
-        setMinimumSize(new Dimension(900, 660));
+        setSize(1080, 820);
+        setMinimumSize(new Dimension(920, 700));
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         getRootPane().putClientProperty("JRootPane.titleBarBackground", UiTheme.BG);
@@ -163,49 +165,24 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
     }
 
     private JPanel buildHeaderPanel() {
-        JPanel header = new JPanel(new BorderLayout(0, 12));
+        JPanel header = new JPanel(new BorderLayout(0, 10));
         header.setOpaque(false);
 
-        JPanel banners = new JPanel();
-        banners.setOpaque(false);
-        banners.setLayout(new BoxLayout(banners, BoxLayout.Y_AXIS));
-
-        JLabel banner = new JLabel("  Keep this window open — closing stops classroom sharing", SwingConstants.LEFT);
-        banner.setOpaque(true);
-        banner.setBackground(new Color(15, 158, 145, 28));
-        banner.setForeground(UiTheme.ACCENT_SOFT);
-        banner.setBorder(new EmptyBorder(10, 14, 10, 14));
-        banner.setFont(UiTheme.UI_SMALL_BOLD);
-        banner.setAlignmentX(Component.LEFT_ALIGNMENT);
-        banner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
-        banners.add(banner);
-
-        lblInternetBanner = new JLabel("  Offline mode — no internet required. Students must join your hotspot/LAN.", SwingConstants.LEFT);
-        lblInternetBanner.setOpaque(true);
-        lblInternetBanner.setBackground(new Color(15, 158, 145, 40));
-        lblInternetBanner.setForeground(UiTheme.ACCENT_SOFT);
-        lblInternetBanner.setBorder(new EmptyBorder(8, 14, 8, 14));
-        lblInternetBanner.setFont(UiTheme.UI_SMALL_BOLD);
-        lblInternetBanner.setAlignmentX(Component.LEFT_ALIGNMENT);
-        lblInternetBanner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        banners.add(Box.createVerticalStrut(6));
-        banners.add(lblInternetBanner);
-
-        lblOfflineReady = new JLabel("  Offline readiness: checking…", SwingConstants.LEFT);
+        // Single status line (replaces 3 stacked banners)
+        lblOfflineReady = new JLabel("  Checking network…", SwingConstants.LEFT);
         lblOfflineReady.setOpaque(true);
-        lblOfflineReady.setBackground(new Color(51, 65, 85));
+        lblOfflineReady.setBackground(UiTheme.SURFACE_ALT);
         lblOfflineReady.setForeground(UiTheme.MUTED);
-        lblOfflineReady.setBorder(new EmptyBorder(8, 14, 8, 14));
-        lblOfflineReady.setFont(UiTheme.UI_SMALL);
-        lblOfflineReady.setAlignmentX(Component.LEFT_ALIGNMENT);
-        lblOfflineReady.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        banners.add(Box.createVerticalStrut(6));
-        banners.add(lblOfflineReady);
-        header.add(banners, BorderLayout.NORTH);
+        lblOfflineReady.setBorder(new EmptyBorder(10, 14, 10, 14));
+        lblOfflineReady.setFont(UiTheme.UI_SMALL_BOLD);
+        header.add(lblOfflineReady, BorderLayout.NORTH);
+
+        // Keep reference for internet-mode text updates (maps onto same label)
+        lblInternetBanner = lblOfflineReady;
 
         JPanel hero = cardPanel();
-        hero.setLayout(new BorderLayout(20, 0));
-        hero.setBorder(new EmptyBorder(18, 20, 18, 20));
+        hero.setLayout(new BorderLayout(18, 0));
+        hero.setBorder(new EmptyBorder(16, 18, 16, 18));
 
         JPanel left = new JPanel();
         left.setOpaque(false);
@@ -227,12 +204,12 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
         brandRow.add(lblModeBadge);
         left.add(brandRow);
 
-        lblBrandHint = new JLabel("Students join in the browser — zero install");
+        lblBrandHint = new JLabel("Keep this window open · students join in the browser");
         lblBrandHint.setForeground(UiTheme.MUTED);
         lblBrandHint.setFont(UiTheme.UI_SMALL);
         lblBrandHint.setAlignmentX(Component.LEFT_ALIGNMENT);
         left.add(lblBrandHint);
-        left.add(Box.createVerticalStrut(16));
+        left.add(Box.createVerticalStrut(12));
 
         JLabel codeLbl = new JLabel("ROOM CODE");
         codeLbl.setForeground(UiTheme.MUTED);
@@ -245,15 +222,22 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
         lblRoomCode.setFont(UiTheme.CODE);
         lblRoomCode.setAlignmentX(Component.LEFT_ALIGNMENT);
         left.add(lblRoomCode);
-        left.add(Box.createVerticalStrut(14));
+        left.add(Box.createVerticalStrut(12));
 
-        JPanel meta = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        // Compact controls grid
+        JPanel meta = new JPanel(new GridBagLayout());
         meta.setOpaque(false);
         meta.setAlignmentX(Component.LEFT_ALIGNMENT);
+        GridBagConstraints gc = new GridBagConstraints();
+        gc.insets = new Insets(0, 0, 0, 10);
+        gc.anchor = GridBagConstraints.WEST;
+        gc.gridy = 0;
+        gc.gridx = 0;
         JLabel modeLbl = new JLabel("Mode");
         modeLbl.setForeground(UiTheme.MUTED);
         modeLbl.setFont(UiTheme.UI_SMALL_BOLD);
-        meta.add(modeLbl);
+        meta.add(modeLbl, gc);
+        gc.gridx = 1;
         java.util.List<NetworkMode> modes = new ArrayList<>();
         modes.add(NetworkMode.HOTSPOT);
         modes.add(NetworkMode.LAN);
@@ -277,21 +261,25 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
             if (syncingUi) return;
             switchNetworkMode((NetworkMode) cmbNetworkMode.getSelectedItem());
         });
-        meta.add(cmbNetworkMode);
-        JLabel ipTitle = new JLabel("  Host IP");
+        meta.add(cmbNetworkMode, gc);
+        gc.gridx = 2;
+        JLabel ipTitle = new JLabel("Host IP");
         ipTitle.setForeground(UiTheme.MUTED);
         ipTitle.setFont(UiTheme.UI_SMALL_BOLD);
-        meta.add(ipTitle);
+        meta.add(ipTitle, gc);
+        gc.gridx = 3;
         lblHostIp = new JLabel("127.0.0.1");
         lblHostIp.setForeground(UiTheme.TEXT);
         lblHostIp.setFont(UiTheme.UI_BOLD);
-        meta.add(lblHostIp);
-        JLabel passLbl = new JLabel("  Passphrase");
+        meta.add(lblHostIp, gc);
+        gc.gridx = 4;
+        JLabel passLbl = new JLabel("Passphrase");
         passLbl.setForeground(UiTheme.MUTED);
         passLbl.setFont(UiTheme.UI_SMALL_BOLD);
-        meta.add(passLbl);
-        txtPassphrase = new JPasswordField(10);
-        txtPassphrase.setToolTipText("Required for INTERNET mode — students must enter this to join");
+        meta.add(passLbl, gc);
+        gc.gridx = 5;
+        txtPassphrase = new JPasswordField(8);
+        txtPassphrase.setToolTipText("Required for INTERNET mode");
         String defaultPass = com.classdrop.util.Config.getString("room.passphrase", "");
         if (defaultPass != null && !defaultPass.isBlank()) {
             txtPassphrase.setText(defaultPass);
@@ -305,154 +293,166 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
                 }
             }
         });
-        meta.add(txtPassphrase);
+        meta.add(txtPassphrase, gc);
         left.add(meta);
-        left.add(Box.createVerticalStrut(12));
+        left.add(Box.createVerticalStrut(10));
 
         JPanel urlRow = new JPanel(new BorderLayout(8, 0));
         urlRow.setOpaque(false);
         urlRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-        urlRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        urlRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         txtShareUrl = new JTextField("http://localhost:8080/r/------");
         txtShareUrl.setEditable(false);
-        txtShareUrl.setFont(UiTheme.UI_SMALL);
+        txtShareUrl.setFont(UiTheme.MONO);
         urlRow.add(txtShareUrl, BorderLayout.CENTER);
-
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        actions.setOpaque(false);
-        JButton btnCopy = pillButton("Copy", UiTheme.SURFACE_ALT);
+        JButton btnCopy = quietButton("Copy");
         btnCopy.addActionListener(e -> copyShareUrl());
-        actions.add(btnCopy);
-        JButton btnWhatsapp = pillButton("WhatsApp", UiTheme.OK);
-        btnWhatsapp.addActionListener(e -> openWhatsappLink());
-        actions.add(btnWhatsapp);
-        JButton btnEmail = pillButton("Email", UiTheme.INFO);
-        btnEmail.addActionListener(e -> openEmailLink());
-        actions.add(btnEmail);
-        urlRow.add(actions, BorderLayout.EAST);
+        urlRow.add(btnCopy, BorderLayout.EAST);
         left.add(urlRow);
         left.add(Box.createVerticalStrut(8));
 
         JPanel wifiRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         wifiRow.setOpaque(false);
         wifiRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel ssidLbl = new JLabel("Hotspot SSID");
+        JLabel ssidLbl = new JLabel("SSID");
         ssidLbl.setForeground(UiTheme.MUTED);
         ssidLbl.setFont(UiTheme.UI_SMALL_BOLD);
         wifiRow.add(ssidLbl);
-        txtHotspotSsid = new JTextField("ClassDrop-Hub", 10);
-        txtHotspotSsid.setToolTipText("Type your Windows Mobile Hotspot name for the invite pack / Wi‑Fi QR");
+        txtHotspotSsid = new JTextField("ClassDrop-Hub", 12);
+        txtHotspotSsid.setToolTipText("Hotspot name for invite pack / Wi‑Fi QR");
         txtHotspotSsid.getDocument().addDocumentListener(simpleDocListener(this::refreshWifiQr));
         wifiRow.add(txtHotspotSsid);
-        JLabel pwdLbl = new JLabel("Wi‑Fi Password");
+        JLabel pwdLbl = new JLabel("Wi‑Fi password");
         pwdLbl.setForeground(UiTheme.MUTED);
         pwdLbl.setFont(UiTheme.UI_SMALL_BOLD);
         wifiRow.add(pwdLbl);
         txtHotspotPassword = new JPasswordField(8);
-        txtHotspotPassword.setToolTipText("Optional — invite pack + Wi‑Fi QR for students to join hotspot");
+        txtHotspotPassword.setToolTipText("Optional — used in invite pack + Wi‑Fi QR");
         txtHotspotPassword.getDocument().addDocumentListener(simpleDocListener(this::refreshWifiQr));
         wifiRow.add(txtHotspotPassword);
         left.add(wifiRow);
-        left.add(Box.createVerticalStrut(6));
 
         lblIpList = new JLabel(" ");
         lblIpList.setForeground(UiTheme.MUTED);
         lblIpList.setFont(UiTheme.MONO);
         lblIpList.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left.add(Box.createVerticalStrut(4));
         left.add(lblIpList);
-        left.add(Box.createVerticalStrut(8));
+        left.add(Box.createVerticalStrut(10));
 
-        JPanel offlineActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        offlineActions.setOpaque(false);
-        offlineActions.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JButton btnConnectGuide = pillButton("How Students Connect", UiTheme.ACCENT);
-        btnConnectGuide.setToolTipText("Offline classroom steps — hotspot + QR + mobile data tip");
-        btnConnectGuide.addActionListener(e -> showStudentConnectGuide());
-        offlineActions.add(btnConnectGuide);
-        JButton btnStartHotspot = pillButton("Start Hotspot", UiTheme.OK);
-        btnStartHotspot.setToolTipText("Try to enable Windows Mobile Hotspot automatically");
+        // Primary actions only — secondary items live in Tools menu
+        JPanel primaryActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        primaryActions.setOpaque(false);
+        primaryActions.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JButton btnStartHotspot = accentButton("Start Hotspot");
+        btnStartHotspot.setToolTipText("Enable Windows Mobile Hotspot");
         btnStartHotspot.addActionListener(e -> startMobileHotspotScript());
-        offlineActions.add(btnStartHotspot);
-        JButton btnHotspotSettings = pillButton("Open Hotspot Settings", UiTheme.INFO);
-        btnHotspotSettings.addActionListener(e -> openWindowsHotspotSettings());
-        offlineActions.add(btnHotspotSettings);
-        JButton btnFirewall = pillButton("Fix Firewall", UiTheme.WARN);
-        btnFirewall.setToolTipText("Allow TCP " + port + " on all profiles (run as Administrator)");
-        btnFirewall.addActionListener(e -> runFirewallHelper());
-        offlineActions.add(btnFirewall);
-        JButton btnCopyInvite = pillButton("Copy Invite Pack", UiTheme.SURFACE_ALT);
+        primaryActions.add(btnStartHotspot);
+        JButton btnConnectGuide = quietButton("How to connect");
+        btnConnectGuide.addActionListener(e -> showStudentConnectGuide());
+        primaryActions.add(btnConnectGuide);
+        JButton btnCopyInvite = quietButton("Copy invite");
         btnCopyInvite.addActionListener(e -> copyOfflineInvitePack());
-        offlineActions.add(btnCopyInvite);
-        JButton btnPoster = pillButton("Export Poster", new Color(99, 102, 241));
-        btnPoster.addActionListener(e -> exportProjectorPoster());
-        offlineActions.add(btnPoster);
-        JButton btnDropFolder = pillButton("USB Drop Folder", new Color(100, 116, 139));
-        btnDropFolder.setToolTipText("Watch data/drop-inbox — copy files from a USB stick to share offline");
-        btnDropFolder.addActionListener(e -> toggleDropFolderWatcher());
-        offlineActions.add(btnDropFolder);
-        left.add(offlineActions);
+        primaryActions.add(btnCopyInvite);
+        JButton btnTools = quietButton("Tools ▾");
+        JPopupMenu toolsMenu = buildToolsMenu();
+        btnTools.addActionListener(e -> toolsMenu.show(btnTools, 0, btnTools.getHeight()));
+        primaryActions.add(btnTools);
+        left.add(primaryActions);
 
         hero.add(left, BorderLayout.CENTER);
 
-        JPanel qrCard = new JPanel(new BorderLayout(0, 8));
-        qrCard.setOpaque(true);
-        qrCard.setBackground(Color.WHITE);
-        qrCard.setBorder(new EmptyBorder(10, 10, 10, 10));
-        JPanel qrStack = new JPanel();
-        qrStack.setLayout(new OverlayLayout(qrStack));
-        qrStack.setOpaque(false);
-        qrStack.setPreferredSize(new Dimension(132, 132));
-        lblQrImage = new JLabel();
-        lblQrImage.setPreferredSize(new Dimension(132, 132));
-        lblQrImage.setHorizontalAlignment(SwingConstants.CENTER);
-        lblQrImage.setAlignmentX(0.5f);
-        lblQrImage.setAlignmentY(0.5f);
-        lblQrImage.setToolTipText("Students scan this QR to join");
-        lblQrNotReady = new JLabel("<html><center><b>NOT READY</b><br>Turn on<br>Mobile Hotspot</center></html>", SwingConstants.CENTER);
-        lblQrNotReady.setOpaque(true);
-        lblQrNotReady.setBackground(new Color(239, 68, 68, 220));
-        lblQrNotReady.setForeground(Color.WHITE);
-        lblQrNotReady.setFont(UiTheme.UI_SMALL_BOLD);
-        lblQrNotReady.setPreferredSize(new Dimension(132, 132));
-        lblQrNotReady.setAlignmentX(0.5f);
-        lblQrNotReady.setAlignmentY(0.5f);
-        lblQrNotReady.setVisible(false);
-        qrStack.add(lblQrNotReady);
-        qrStack.add(lblQrImage);
-        qrCard.add(qrStack, BorderLayout.CENTER);
-        JLabel qrHint = new JLabel("1. Room join", SwingConstants.CENTER);
-        qrHint.setForeground(new Color(71, 85, 105));
-        qrHint.setFont(UiTheme.UI_SMALL_BOLD);
-        qrCard.add(qrHint, BorderLayout.SOUTH);
-
-        JPanel wifiQrCard = new JPanel(new BorderLayout(0, 8));
-        wifiQrCard.setOpaque(true);
-        wifiQrCard.setBackground(Color.WHITE);
-        wifiQrCard.setBorder(new EmptyBorder(10, 10, 10, 10));
-        lblWifiQrImage = new JLabel("Enter SSID", SwingConstants.CENTER);
-        lblWifiQrImage.setPreferredSize(new Dimension(132, 132));
-        lblWifiQrImage.setForeground(new Color(100, 116, 139));
-        lblWifiQrImage.setFont(UiTheme.UI_SMALL);
-        lblWifiQrImage.setToolTipText("Wi‑Fi QR — students scan to join the hotspot first");
-        wifiQrCard.add(lblWifiQrImage, BorderLayout.CENTER);
-        JLabel wifiHint = new JLabel("2. Join Wi‑Fi", SwingConstants.CENTER);
-        wifiHint.setForeground(new Color(71, 85, 105));
-        wifiHint.setFont(UiTheme.UI_SMALL_BOLD);
-        wifiQrCard.add(wifiHint, BorderLayout.SOUTH);
-
-        JPanel qrWrap = new JPanel();
-        qrWrap.setOpaque(false);
-        qrWrap.setLayout(new BoxLayout(qrWrap, BoxLayout.Y_AXIS));
-        qrCard.setAlignmentX(Component.CENTER_ALIGNMENT);
-        wifiQrCard.setAlignmentX(Component.CENTER_ALIGNMENT);
-        qrWrap.add(qrCard);
-        qrWrap.add(Box.createVerticalStrut(10));
-        qrWrap.add(wifiQrCard);
-        hero.add(qrWrap, BorderLayout.EAST);
+        // Side-by-side QRs (not stacked) so Live Transfers keeps vertical room
+        qrRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        qrRow.setOpaque(false);
+        JPanel qrCard = buildQrCard();
+        wifiQrCard = buildWifiQrCard();
+        qrRow.add(qrCard);
+        qrRow.add(wifiQrCard);
+        hero.add(qrRow, BorderLayout.EAST);
         refreshWifiQr();
 
         header.add(hero, BorderLayout.CENTER);
         return header;
+    }
+
+    private static final int QR_PX = 96;
+
+    private JPanel buildQrCard() {
+        JPanel qrCard = new JPanel(new BorderLayout(0, 4));
+        qrCard.setOpaque(true);
+        qrCard.setBackground(Color.WHITE);
+        qrCard.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UiTheme.BORDER, 1),
+            new EmptyBorder(6, 6, 6, 6)
+        ));
+        JPanel qrStack = new JPanel();
+        qrStack.setLayout(new OverlayLayout(qrStack));
+        qrStack.setOpaque(false);
+        qrStack.setPreferredSize(new Dimension(QR_PX, QR_PX));
+        lblQrImage = new JLabel();
+        lblQrImage.setPreferredSize(new Dimension(QR_PX, QR_PX));
+        lblQrImage.setHorizontalAlignment(SwingConstants.CENTER);
+        lblQrImage.setAlignmentX(0.5f);
+        lblQrImage.setAlignmentY(0.5f);
+        lblQrNotReady = new JLabel("<html><center><b>NOT READY</b><br>Start Hotspot</center></html>", SwingConstants.CENTER);
+        lblQrNotReady.setOpaque(true);
+        lblQrNotReady.setBackground(new Color(15, 23, 42, 210));
+        lblQrNotReady.setForeground(Color.WHITE);
+        lblQrNotReady.setFont(UiTheme.UI_SMALL_BOLD);
+        lblQrNotReady.setPreferredSize(new Dimension(QR_PX, QR_PX));
+        lblQrNotReady.setMaximumSize(new Dimension(QR_PX, QR_PX));
+        lblQrNotReady.setAlignmentX(0.5f);
+        lblQrNotReady.setAlignmentY(0.5f);
+        lblQrNotReady.setVisible(false);
+        qrStack.add(lblQrImage);
+        qrStack.add(lblQrNotReady);
+        qrCard.add(qrStack, BorderLayout.CENTER);
+        JLabel qrHint = new JLabel("Room QR", SwingConstants.CENTER);
+        qrHint.setForeground(new Color(71, 85, 105));
+        qrHint.setFont(UiTheme.UI_SMALL_BOLD);
+        qrCard.add(qrHint, BorderLayout.SOUTH);
+        return qrCard;
+    }
+
+    private JPanel buildWifiQrCard() {
+        JPanel card = new JPanel(new BorderLayout(0, 4));
+        card.setOpaque(true);
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(UiTheme.BORDER, 1),
+            new EmptyBorder(6, 6, 6, 6)
+        ));
+        lblWifiQrImage = new JLabel("SSID", SwingConstants.CENTER);
+        lblWifiQrImage.setPreferredSize(new Dimension(QR_PX, QR_PX));
+        lblWifiQrImage.setForeground(new Color(100, 116, 139));
+        lblWifiQrImage.setFont(UiTheme.UI_SMALL);
+        lblWifiQrImage.setToolTipText("Wi‑Fi QR — scan to join the hotspot");
+        card.add(lblWifiQrImage, BorderLayout.CENTER);
+        JLabel wifiHint = new JLabel("Wi‑Fi QR", SwingConstants.CENTER);
+        wifiHint.setForeground(new Color(71, 85, 105));
+        wifiHint.setFont(UiTheme.UI_SMALL_BOLD);
+        card.add(wifiHint, BorderLayout.SOUTH);
+        return card;
+    }
+
+    private JPopupMenu buildToolsMenu() {
+        JPopupMenu menu = new JPopupMenu();
+        menu.add(menuItem("Open Hotspot Settings", e -> openWindowsHotspotSettings()));
+        menu.add(menuItem("Fix Firewall", e -> runFirewallHelper()));
+        menu.addSeparator();
+        menu.add(menuItem("Export Poster", e -> exportProjectorPoster()));
+        menu.add(menuItem("USB Drop Folder", e -> toggleDropFolderWatcher()));
+        menu.addSeparator();
+        menu.add(menuItem("Share via WhatsApp", e -> openWhatsappLink()));
+        menu.add(menuItem("Share via Email", e -> openEmailLink()));
+        return menu;
+    }
+
+    private JMenuItem menuItem(String text, java.awt.event.ActionListener action) {
+        JMenuItem item = new JMenuItem(text);
+        item.addActionListener(action);
+        return item;
     }
 
     private JPanel cardPanel() {
@@ -471,17 +471,22 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
         tabs.setBackground(UiTheme.BG);
         tabs.setForeground(UiTheme.TEXT);
 
-        // Transfers tab with drop zone + empty state
+        // Transfers tab — compact drop strip + scrollable file list (gets remaining height)
         transferTableModel = new TransferTableModel();
         tblTransfers = new JTable(transferTableModel);
         styleTable(tblTransfers);
+        // Critical: default viewport prefers ~400px and can starve the layout / clip without scroll
+        tblTransfers.setPreferredScrollableViewportSize(new Dimension(640, 220));
         JScrollPane transferScroll = wrapTable(tblTransfers);
+        transferScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS);
+        transferScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        transferScroll.getVerticalScrollBar().setUnitIncrement(24);
         transfersEmptyHint = emptyHintLabel(
             "No files in this room yet",
-            "Drop files on the zone above, or click Browse Files."
+            "Drop files above, or click Browse Files."
         );
         transfersCards = cardTable(transferScroll, transfersEmptyHint);
-        JPanel transferStack = transfersCards;
+        transfersCards.setMinimumSize(new Dimension(200, 160));
 
         dropZone = new DropZonePanel();
         dropZone.setOnFilesDropped(this::shareFiles);
@@ -492,32 +497,34 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
             }
         });
 
-        JPanel transferActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel transferTop = new JPanel(new BorderLayout(0, 8));
+        transferTop.setOpaque(false);
+        transferTop.add(dropZone, BorderLayout.CENTER);
+        JPanel transferActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         transferActions.setOpaque(false);
-        JButton btnBrowse = pillButton("Browse Files", UiTheme.ACCENT);
+        JButton btnBrowse = accentButton("Browse Files");
         btnBrowse.addActionListener(e -> shareLocalFile());
         transferActions.add(btnBrowse);
-        JButton btnRemoveFile = pillButton("Remove Selected", UiTheme.DANGER);
+        JButton btnRemoveFile = quietButton("Remove Selected");
         btnRemoveFile.addActionListener(e -> removeSelectedFile());
         transferActions.add(btnRemoveFile);
-        JLabel tip = new JLabel("  Tip: drag PDFs, images, or zip datasets from File Explorer.");
-        tip.setForeground(UiTheme.MUTED);
-        tip.setFont(UiTheme.UI_SMALL);
-        transferActions.add(tip);
+        transferTop.add(transferActions, BorderLayout.SOUTH);
 
-        JPanel transfersPanel = new JPanel(new BorderLayout(0, 10));
+        JPanel transfersPanel = new JPanel(new BorderLayout(0, 8));
         transfersPanel.setBackground(UiTheme.BG);
-        transfersPanel.setBorder(new EmptyBorder(8, 4, 4, 4));
-        transfersPanel.add(dropZone, BorderLayout.NORTH);
-        transfersPanel.add(transferStack, BorderLayout.CENTER);
-        transfersPanel.add(transferActions, BorderLayout.SOUTH);
+        transfersPanel.setBorder(new EmptyBorder(6, 4, 4, 4));
+        transfersPanel.add(transferTop, BorderLayout.NORTH);
+        transfersPanel.add(transfersCards, BorderLayout.CENTER);
         tabs.addTab("Live Transfers", transfersPanel);
 
         // Devices
         deviceTableModel = new DeviceTableModel();
         tblDevices = new JTable(deviceTableModel);
         styleTable(tblDevices);
+        tblDevices.setPreferredScrollableViewportSize(new Dimension(640, 220));
         JScrollPane deviceScroll = wrapTable(tblDevices);
+        deviceScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS);
+        deviceScroll.getVerticalScrollBar().setUnitIncrement(24);
         devicesEmptyHint = emptyHintLabel(
             "No students connected yet",
             "Share the room code or QR. Devices appear here when they join."
@@ -526,7 +533,7 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
         JPanel deviceStack = devicesCards;
         JPanel deviceActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         deviceActions.setOpaque(false);
-        JButton btnKick = pillButton("Kick Selected Device", UiTheme.WARN);
+        JButton btnKick = quietButton("Kick Selected");
         btnKick.addActionListener(e -> kickSelectedDevice());
         deviceActions.add(btnKick);
         JPanel devicesPanel = new JPanel(new BorderLayout(0, 8));
@@ -592,16 +599,16 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         right.setOpaque(false);
-        btnStartSession = pillButton("New Session", UiTheme.ACCENT);
+        btnStartSession = accentButton("New Session");
         btnStartSession.addActionListener(e -> startNewSession());
         right.add(btnStartSession);
-        JButton btnSnapshot = pillButton("Save Snapshot", UiTheme.INFO);
+        JButton btnSnapshot = quietButton("Save Snapshot");
         btnSnapshot.addActionListener(e -> saveSnapshotAction());
         right.add(btnSnapshot);
-        JButton btnRestoreSnapshot = pillButton("Restore Snapshot", new Color(100, 116, 139));
+        JButton btnRestoreSnapshot = quietButton("Restore");
         btnRestoreSnapshot.addActionListener(e -> restoreSnapshotAction());
         right.add(btnRestoreSnapshot);
-        btnEndSession = pillButton("End Session", UiTheme.DANGER);
+        btnEndSession = dangerButton("End Session");
         btnEndSession.addActionListener(e -> confirmEndSession());
         right.add(btnEndSession);
         status.add(right, BorderLayout.EAST);
@@ -639,6 +646,13 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
         }
     }
 
+    private void scrollTransfersToBottom() {
+        if (tblTransfers == null) return;
+        int last = tblTransfers.getRowCount() - 1;
+        if (last < 0) return;
+        tblTransfers.scrollRectToVisible(tblTransfers.getCellRect(last, 0, true));
+    }
+
     private JScrollPane wrapTable(JTable table) {
         JScrollPane scroll = new JScrollPane(table);
         styleScroll(scroll);
@@ -674,12 +688,34 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
         table.setDefaultRenderer(Object.class, renderer);
     }
 
-    private JButton pillButton(String text, Color bg) {
+    private JButton quietButton(String text) {
         JButton btn = new JButton(text);
-        btn.setBackground(bg);
+        btn.setBackground(UiTheme.SURFACE_ALT);
+        btn.setForeground(UiTheme.TEXT);
+        btn.setFocusPainted(false);
+        btn.setFont(UiTheme.BUTTON);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.putClientProperty("JButton.buttonType", "roundRect");
+        return btn;
+    }
+
+    private JButton accentButton(String text) {
+        JButton btn = new JButton(text);
+        btn.setBackground(UiTheme.ACCENT);
         btn.setForeground(Color.WHITE);
         btn.setFocusPainted(false);
-        btn.setFont(UiTheme.UI_SMALL_BOLD);
+        btn.setFont(UiTheme.BUTTON);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.putClientProperty("JButton.buttonType", "roundRect");
+        return btn;
+    }
+
+    private JButton dangerButton(String text) {
+        JButton btn = new JButton(text);
+        btn.setBackground(new Color(127, 29, 29));
+        btn.setForeground(new Color(254, 226, 226));
+        btn.setFocusPainted(false);
+        btn.setFont(UiTheme.BUTTON);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btn.putClientProperty("JButton.buttonType", "roundRect");
         return btn;
@@ -706,7 +742,7 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
             } else {
                 txtShareUrl.setText(shareUrl != null ? shareUrl : "No share URL");
                 try {
-                    BufferedImage qr = qrService.generateQr(shareUrl, 110);
+                    BufferedImage qr = qrService.generateQr(shareUrl, QR_PX);
                     lblQrImage.setIcon(new ImageIcon(qr));
                     setQrReadyOverlay(false, null);
                 } catch (Exception e) {
@@ -720,7 +756,6 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
                 lblHostToken.setText("Host token: " + session.getHostToken().substring(0, 8) + "...");
                 lblHostToken.setToolTipText(session.getHostToken());
             }
-            updateInternetBanner(session);
             // Guard setSelectedItem — without this, ActionListener recreates sessions forever
             syncingUi = true;
             try {
@@ -744,7 +779,6 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
                 lblHostToken.setText("Host token: -");
                 lblHostToken.setToolTipText(null);
             }
-            updateInternetBanner(null);
             log("Session ended or not started.");
         }
         updateOfflineReadiness();
@@ -765,6 +799,19 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
 
     private void refreshWifiQr() {
         if (lblWifiQrImage == null || txtHotspotSsid == null) return;
+        RoomSession session = roomService.getCurrentSessionOrNull();
+        NetworkMode mode = session != null ? session.getMode()
+            : (cmbNetworkMode != null ? (NetworkMode) cmbNetworkMode.getSelectedItem() : NetworkMode.LAN);
+        boolean showWifiQr = mode == NetworkMode.HOTSPOT;
+        if (wifiQrCard != null) {
+            wifiQrCard.setVisible(showWifiQr);
+            if (qrRow != null) {
+                qrRow.revalidate();
+            }
+        }
+        if (!showWifiQr) {
+            return;
+        }
         String ssid = txtHotspotSsid.getText().trim();
         String pass = txtHotspotPassword != null ? new String(txtHotspotPassword.getPassword()) : "";
         if (ssid.isEmpty()) {
@@ -776,7 +823,7 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
             ? WifiQrPayload.build("nopass", ssid, null, false)
             : WifiQrPayload.wpa(ssid, pass);
         try {
-            BufferedImage qr = qrService.generateQr(payload, 110);
+            BufferedImage qr = qrService.generateQr(payload, QR_PX);
             lblWifiQrImage.setIcon(new ImageIcon(qr));
             lblWifiQrImage.setText("");
         } catch (Exception ex) {
@@ -809,6 +856,14 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
             lblQrNotReady.setText("<html><center><b>NOT READY</b><br>" + message.replace("\n", "<br>") + "</center></html>");
         }
         lblQrNotReady.setVisible(show);
+        if (show) {
+            Container parent = lblQrNotReady.getParent();
+            if (parent != null) {
+                parent.setComponentZOrder(lblQrNotReady, 0);
+                parent.revalidate();
+                parent.repaint();
+            }
+        }
     }
 
     private void updateIpListLabel() {
@@ -823,63 +878,92 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
         lblIpList.setToolTipText(String.join("\n", lines));
     }
 
+    /** Status banner is owned by {@link #updateOfflineReadiness()} (single strip). */
     private void updateInternetBanner(RoomSession session) {
-        if (lblInternetBanner == null) return;
-        if (session != null && session.isInternetShare()) {
-            String pub = tunnelService != null ? tunnelService.getPublicBaseUrl() : null;
-            lblInternetBanner.setBackground(new Color(245, 158, 11, 50));
-            lblInternetBanner.setForeground(new Color(253, 230, 138));
-            if (pub != null) {
-                lblInternetBanner.setText("  Internet Share ON — anyone with link + passphrase can join (" + pub + ")");
-            } else {
-                lblInternetBanner.setText("  Internet Share ON — waiting for public URL (install cloudflared or set public.base.url)");
-            }
-        } else {
-            lblInternetBanner.setBackground(new Color(15, 158, 145, 40));
-            lblInternetBanner.setForeground(UiTheme.ACCENT_SOFT);
-            lblInternetBanner.setText("  Offline mode — no internet required. Students must join your hotspot/LAN.");
-        }
+        updateOfflineReadiness();
     }
 
     private void updateOfflineReadiness() {
         if (lblOfflineReady == null) return;
         RoomSession session = roomService.getCurrentSessionOrNull();
+        NetworkMode mode = session != null ? session.getMode() : (NetworkMode) cmbNetworkMode.getSelectedItem();
+        if (mode == null) mode = NetworkMode.LAN;
         boolean hotspotUp = networkInfo.isHotspotAvailable();
         boolean internet = session != null && session.isInternetShare();
+
         if (internet) {
             boolean pub = tunnelService != null && tunnelService.getPublicBaseUrl() != null;
-            lblOfflineReady.setBackground(pub ? new Color(245, 158, 11, 40) : new Color(239, 68, 68, 40));
-            lblOfflineReady.setForeground(pub ? new Color(253, 230, 138) : new Color(254, 202, 202));
-            lblOfflineReady.setText(pub
-                ? "  Internet ready — public HTTPS URL active. Prefer Hotspot when everyone is in-room."
-                : "  Internet not ready — no public URL yet. Install cloudflared or paste public.base.url.");
+            applyStatusBanner(
+                pub ? new Color(245, 158, 11, 48) : new Color(127, 29, 29, 90),
+                pub ? new Color(253, 230, 138) : new Color(254, 202, 202),
+                pub
+                    ? "Internet Share ready — share the link + passphrase. Prefer Hotspot when everyone is in-room."
+                    : "Internet Share waiting — install cloudflared or set public.base.url."
+            );
+            updateIpListLabel();
             return;
         }
+
+        if (mode == NetworkMode.LAN) {
+            String ip = session != null ? session.getHostIp() : networkInfo.getPreferredIP();
+            if (networkInfo.isOnPhoneHotspot()) {
+                applyStatusBanner(
+                    new Color(59, 130, 246, 40),
+                    new Color(191, 219, 254),
+                    "LAN on phone hotspot (" + ip + ") — students open http://" + ip + ":" + port
+                        + " · keep phone data metered if shared."
+                );
+            } else {
+                applyStatusBanner(
+                    new Color(15, 158, 145, 40),
+                    UiTheme.ACCENT_SOFT,
+                    "LAN ready — students on the same Wi‑Fi open http://" + ip + ":" + port
+                        + " · Fix Firewall if joins fail · Hotspot mode if campus Wi‑Fi isolates clients."
+                );
+            }
+            // LAN QR is valid whenever we have a shareable URL; don't block on host hotspot
+            if (session != null && session.isActive()) {
+                // Overlay cleared by refreshDisplayFromSession when QR renders
+            }
+            updateIpListLabel();
+            return;
+        }
+
+        // HOTSPOT mode
         if (hotspotUp) {
-            String hsIp = networkInfo.getHotspotIpOrNull() != null ? networkInfo.getHotspotIpOrNull() : NetworkInfoService.WINDOWS_HOTSPOT_IP;
-            lblOfflineReady.setBackground(new Color(34, 197, 94, 35));
-            lblOfflineReady.setForeground(new Color(187, 247, 208));
-            lblOfflineReady.setText("  OFFLINE READY — Host hotspot " + hsIp + " UP. Students: scan Wi‑Fi QR → then Room QR. Data OFF. http://classdrop.local:" + port);
+            String hsIp = networkInfo.getHotspotIpOrNull() != null
+                ? networkInfo.getHotspotIpOrNull()
+                : NetworkInfoService.WINDOWS_HOTSPOT_IP;
+            applyStatusBanner(
+                new Color(34, 197, 94, 40),
+                new Color(187, 247, 208),
+                "Hotspot ready (" + hsIp + ") — students: Wi‑Fi QR → Room QR · mobile data OFF · http://classdrop.local:" + port
+            );
             if (session != null && session.getMode() == NetworkMode.HOTSPOT) {
                 setQrReadyOverlay(false, null);
             }
-        } else if (networkInfo.isOnPhoneHotspot()) {
-            String ip = networkInfo.getPreferredIP();
-            lblOfflineReady.setBackground(new Color(59, 130, 246, 40));
-            lblOfflineReady.setForeground(new Color(191, 219, 254));
-            lblOfflineReady.setText("  REVERSE OFFLINE — PC is on a phone hotspot (" + ip
-                + "). Set Mode=LAN. Students open http://" + ip + ":" + port + " (meter phone data if uplink shared).");
-            setQrReadyOverlay(false, null);
         } else {
-            lblOfflineReady.setBackground(new Color(239, 68, 68, 45));
-            lblOfflineReady.setForeground(new Color(254, 202, 202));
-            lblOfflineReady.setText("  NOT OFFLINE-READY — Click Start Hotspot / Open Settings + Fix Firewall (TCP "
-                + port + "). QR blocked until hotspot is ON.");
+            applyStatusBanner(
+                new Color(127, 29, 29, 90),
+                new Color(254, 202, 202),
+                "Hotspot not on — Start Hotspot, then Fix Firewall (TCP " + port + "). Room QR stays blocked until hotspot is up."
+            );
             if (session == null || session.getMode() == NetworkMode.HOTSPOT) {
-                setQrReadyOverlay(true, "Turn on Mobile Hotspot");
+                setQrReadyOverlay(true, "Start Hotspot");
             }
         }
         updateIpListLabel();
+    }
+
+    private void applyStatusBanner(Color bg, Color fg, String text) {
+        lblOfflineReady.setBackground(bg);
+        lblOfflineReady.setForeground(fg);
+        lblOfflineReady.setText("  " + text);
+        if (lblInternetBanner != null && lblInternetBanner != lblOfflineReady) {
+            lblInternetBanner.setBackground(bg);
+            lblInternetBanner.setForeground(fg);
+            lblInternetBanner.setText("  " + text);
+        }
     }
 
     private void startMobileHotspotScript() {
@@ -1371,9 +1455,16 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
         }
         JFileChooser chooser = new JFileChooser();
         chooser.setMultiSelectionEnabled(true);
-        chooser.setDialogTitle("Share local files with the classroom");
+        chooser.setDialogTitle("Share files with the class");
+        chooser.setApproveButtonText("Share");
+        chooser.setApproveButtonToolTipText("Add selected files to the live classroom");
+        chooser.setPreferredSize(new Dimension(820, 560));
+        File docs = new File(System.getProperty("user.home"), "Documents");
+        if (docs.isDirectory()) {
+            chooser.setCurrentDirectory(docs);
+        }
         chooser.setFileFilter(new FileNameExtensionFilter(
-            "Classroom files (pdf, images, docs, code, zip)",
+            "Classroom files (PDF, images, docs, code, zip)",
             "pdf", "png", "jpg", "jpeg", "gif", "webp", "doc", "docx", "ppt", "pptx",
             "xls", "xlsx", "txt", "csv", "json", "java", "py", "sql", "html", "css", "zip"
         ));
@@ -1568,6 +1659,7 @@ public final class ClassDropFrame extends JFrame implements SessionListener {
     public void onTransferStarted(TransferRecord record) {
         SwingUtilities.invokeLater(() -> {
             transferTableModel.addOrUpdate(record);
+            scrollTransfersToBottom();
             updateStatsDisplay();
             updateEmptyStates();
             log("Transfer started: " + record.getOriginalName() + " (" + record.getDirection() + ")");
