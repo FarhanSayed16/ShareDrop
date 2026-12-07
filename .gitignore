@@ -1,6 +1,9 @@
 target/
 data/
 .tools/
+.smoke-run/
+Hub
+Sharing
 *.class
 *.ser
 *.log

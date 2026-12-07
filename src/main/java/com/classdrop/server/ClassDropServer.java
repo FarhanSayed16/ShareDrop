@@ -88,7 +88,8 @@ public final class ClassDropServer {
             HandlerSupport.sendJson(exchange, 200, "{\"ok\":true,\"service\":\"ClassDrop\"}");
         });
 
-        CaptivePortalHandler captive = new CaptivePortalHandler();
+        // Captive probes → bounce into ClassDrop (Wi‑Fi join alone does not open the site)
+        CaptivePortalHandler captive = new CaptivePortalHandler(roomService, port);
         server.createContext("/generate_204", captive);
         server.createContext("/gen_204", captive);
         server.createContext("/connecttest.txt", captive);
@@ -96,6 +97,7 @@ public final class ClassDropServer {
         server.createContext("/hotspot-detect.html", captive);
         server.createContext("/library/test/success.html", captive);
         server.createContext("/success.html", captive);
+        server.createContext("/portal", captive);
 
         StaticHandler staticHandler = new StaticHandler();
         server.createContext("/", staticHandler);
