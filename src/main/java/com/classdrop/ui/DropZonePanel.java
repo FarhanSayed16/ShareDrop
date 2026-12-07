@@ -97,7 +97,7 @@ public final class DropZonePanel extends JPanel {
         int arc = 12;
         RoundRectangle2D.Float shape = new RoundRectangle2D.Float(1, 1, getWidth() - 3, getHeight() - 3, arc, arc);
 
-        g2.setColor(active ? new Color(15, 158, 145, 55) : new Color(15, 158, 145, 22));
+        g2.setColor(active ? new Color(0xFF, 0x5A, 0x4E, 55) : new Color(0xFF, 0x5A, 0x4E, 22));
         g2.fill(shape);
 
         float[] dash = {8f, 6f};

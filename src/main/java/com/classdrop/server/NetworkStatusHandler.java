@@ -42,20 +42,36 @@ public final class NetworkStatusHandler implements HttpHandler {
         RoomSession session = roomService.getCurrentSessionOrNull();
         boolean active = session != null && session.isActive();
         String roomCode = active ? session.getRoomCode() : null;
+        String hostIp = active
+            ? (session.isInternetShare() ? preferred : session.getHostIp())
+            : preferred;
         String joinUrl = active
-            ? ShareUrlBuilder.localRoomUrl(
-                session.isInternetShare() ? preferred : session.getHostIp(),
-                port,
-                roomCode)
+            ? ShareUrlBuilder.localRoomUrl(hostIp, port, roomCode)
             : ShareUrlBuilder.localBaseUrl(preferred, port) + "/";
+        String hotspotIp = networkInfo.getHotspotIpOrNull() != null
+            ? networkInfo.getHotspotIpOrNull()
+            : NetworkInfoService.WINDOWS_HOTSPOT_IP;
+        String mdnsBase = "http://classdrop.local:" + port;
+        String hotspotJoin = active
+            ? ShareUrlBuilder.localRoomUrl(hotspotIp, port, roomCode)
+            : ShareUrlBuilder.localBaseUrl(hotspotIp, port) + "/";
+        String mdnsJoin = active && roomCode != null
+            ? mdnsBase + "/r/" + roomCode
+            : mdnsBase + "/";
+
+        // Candidate URLs students can try once they are on the host's local network
+        String candidates = "["
+            + JsonUtil.quote(joinUrl) + ","
+            + JsonUtil.quote(hotspotJoin) + ","
+            + JsonUtil.quote(mdnsJoin)
+            + "]";
 
         String ipJson = ips.stream().map(JsonUtil::quote).collect(Collectors.joining(","));
         String json = "{"
             + "\"ok\":true,"
             + "\"hotspotAvailable\":" + hotspot + ","
             + "\"preferredIp\":" + JsonUtil.quote(preferred) + ","
-            + "\"hotspotIp\":" + JsonUtil.quote(
-                networkInfo.getHotspotIpOrNull() != null ? networkInfo.getHotspotIpOrNull() : NetworkInfoService.WINDOWS_HOTSPOT_IP) + ","
+            + "\"hotspotIp\":" + JsonUtil.quote(hotspotIp) + ","
             + "\"port\":" + port + ","
             + "\"addresses\":[" + ipJson + "],"
             + "\"sessionActive\":" + active + ","
@@ -63,9 +79,10 @@ public final class NetworkStatusHandler implements HttpHandler {
             + "\"mode\":" + JsonUtil.quote(active ? ShareUrlBuilder.displayModeName(session.getMode()) : "NONE") + ","
             + "\"internetShare\":" + (active && session.isInternetShare()) + ","
             + "\"joinUrl\":" + JsonUtil.quote(joinUrl) + ","
-            + "\"mdnsHint\":" + JsonUtil.quote("http://classdrop.local:" + port) + ","
+            + "\"candidateUrls\":" + candidates + ","
+            + "\"mdnsHint\":" + JsonUtil.quote(mdnsBase) + ","
             + "\"offlineTip\":" + JsonUtil.quote(
-                "Join the host hotspot Wi-Fi, turn off mobile data, then open the join URL. No internet is required.")
+                "Scan Wi-Fi QR (or join host hotspot), turn OFF mobile data, then scan Room QR. One Room QR cannot reach every network — phone must be on the host LAN/hotspot first.")
             + "}";
         HandlerSupport.sendJson(exchange, 200, json);
     }
