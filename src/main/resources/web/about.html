@@ -3,37 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0b1220">
+    <meta name="theme-color" content="#141B2D">
     <title>About — ClassDrop</title>
     <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-    <div class="container">
-        <header class="header">
-            <div class="logo">
-                <div class="logo-mark" aria-hidden="true">CD</div>
-                <h1>About</h1>
-            </div>
-            <p class="tagline">In the room, in the browser, off the cloud.</p>
+    <div class="shell">
+        <header class="masthead">
+            <p class="eyebrow">ClassDrop</p>
+            <h1 class="wordmark">About</h1>
+            <p class="lede">In the room, in the browser, on the host laptop — not the cloud.</p>
         </header>
 
-        <div class="card prose">
-            <h2>What ClassDrop is</h2>
+        <section class="card prose">
+            <h2>What it is</h2>
             <p>
                 ClassDrop turns one presenter’s laptop into a temporary classroom drop box over local Wi‑Fi
                 or Windows Mobile Hotspot. Students join in the browser — no app install, no cloud account.
             </p>
             <p>
-                Campus Wi‑Fi often blocks phone-to-laptop traffic. ClassDrop bypasses that by using the host
-                hotspot (<code>192.168.137.1</code>) so files stay in the room.
+                Campus Wi‑Fi often blocks phone-to-laptop traffic. The reliable path is the host hotspot
+                so files stay in the room for the session.
             </p>
 
             <h3>How it differs</h3>
             <div class="compare-box">
                 <p><strong>Cloud lockers</strong></p>
-                <p style="color:var(--muted); margin-bottom:12px;">Upload to the internet → classmates download back across campus data.</p>
+                <p style="color:var(--muted); margin-bottom:12px;">Upload to the internet, then download back over campus data.</p>
                 <p><strong>ClassDrop</strong></p>
-                <p style="color:var(--accent-soft); margin:0;">Upload to the host laptop → classmates stream over the local hotspot → session ends, staged files can be purged.</p>
+                <p style="margin:0; color:var(--accent-ink);">Upload to the host laptop over the local hotspot. When the session ends, staged files can be purged.</p>
             </div>
 
             <div style="overflow-x:auto;">
@@ -41,7 +39,7 @@
                     <thead>
                         <tr>
                             <th>Capability</th>
-                            <th>Cloud / chat apps</th>
+                            <th>Cloud / chat</th>
                             <th>WebRTC tools</th>
                             <th>ClassDrop</th>
                         </tr>
@@ -74,11 +72,16 @@
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
 
         <div class="page-actions">
-            <a href="/" class="btn btn-secondary">Back to ClassDrop</a>
+            <a href="/" class="btn btn-primary">Back to join</a>
         </div>
+
+        <footer class="site-foot">
+            <a href="/privacy">Privacy</a>
+            <a href="/connect">Connect</a>
+        </footer>
     </div>
 </body>
 </html>
