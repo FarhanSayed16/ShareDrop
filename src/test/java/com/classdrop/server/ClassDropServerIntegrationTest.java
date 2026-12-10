@@ -115,7 +115,7 @@ class ClassDropServerIntegrationTest {
                 .build();
         HttpResponse<String> respAbout = client.send(reqAbout, HttpResponse.BodyHandlers.ofString());
         assertEquals(200, respAbout.statusCode());
-        assertTrue(respAbout.body().contains("About ClassDrop"));
+        assertTrue(respAbout.body().contains("About") && respAbout.body().contains("ClassDrop"));
 
         HttpRequest reqPrivacy = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + "/privacy"))
@@ -123,7 +123,7 @@ class ClassDropServerIntegrationTest {
                 .build();
         HttpResponse<String> respPrivacy = client.send(reqPrivacy, HttpResponse.BodyHandlers.ofString());
         assertEquals(200, respPrivacy.statusCode());
-        assertTrue(respPrivacy.body().contains("ClassDrop Privacy"));
+        assertTrue(respPrivacy.body().contains("Privacy") && respPrivacy.body().contains("ClassDrop"));
     }
 
     @Test

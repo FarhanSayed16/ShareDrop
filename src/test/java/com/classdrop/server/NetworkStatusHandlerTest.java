@@ -27,7 +27,7 @@ class NetworkStatusHandlerTest {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         port = server.getAddress().getPort();
         server.createContext("/network-status", new NetworkStatusHandler(rooms, new NetworkInfoService(), port));
-        server.createContext("/generate_204", new CaptivePortalHandler());
+        server.createContext("/generate_204", new CaptivePortalHandler(rooms, port));
         server.start();
     }
 
@@ -53,10 +53,15 @@ class NetworkStatusHandlerTest {
     }
 
     @Test
-    void generate204_returnsNoContent() throws Exception {
+    void generate204_redirectsIntoClassDrop() throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/generate_204").openConnection();
+        conn.setInstanceFollowRedirects(false);
         conn.setConnectTimeout(2000);
         conn.setReadTimeout(2000);
-        assertEquals(204, conn.getResponseCode());
+        assertEquals(302, conn.getResponseCode());
+        String location = conn.getHeaderField("Location");
+        assertNotNull(location);
+        assertTrue(location.contains("192.168.137.1"));
+        assertTrue(location.contains("/r/"));
     }
 }
