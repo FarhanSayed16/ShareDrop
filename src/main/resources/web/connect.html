@@ -3,50 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0b1220">
+    <meta name="theme-color" content="#141B2D">
     <title>Connect — ClassDrop</title>
     <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-    <div class="container">
-        <header class="header">
-            <div class="logo">
-                <div class="logo-mark" aria-hidden="true">CD</div>
-                <h1>Connect</h1>
-            </div>
-            <p class="tagline">Offline join steps for the teacher hotspot.</p>
+    <div class="shell">
+        <header class="masthead">
+            <p class="eyebrow">ClassDrop</p>
+            <h1 class="wordmark">Connect</h1>
+            <p class="lede">Join the teacher hotspot first, then open the room.</p>
         </header>
 
-        <div class="banner">
-            If your phone says <strong>No Internet</strong>, that is normal on the teacher hotspot. Stay connected.
+        <div class="note">
+            If the phone says <strong>No Internet</strong>, stay on the hotspot — that is normal.
         </div>
 
-        <div class="card">
-            <h2>How to join</h2>
+        <section class="panel">
+            <h2>Steps</h2>
             <ol class="steps">
-                <li>Open Wi‑Fi settings and join the <strong>teacher hotspot</strong>.</li>
-                <li>Turn <strong>OFF mobile data</strong> so the phone uses the hotspot for the link.</li>
-                <li>Open ClassDrop again, or type the host URL (usually <code>http://192.168.137.1:8080</code>).</li>
-                <li>Enter the <strong>6-digit room code</strong> and your name, then join.</li>
+                <li>Scan the host <strong>Wi‑Fi QR</strong> (or join <code>ClassDrop-Hub</code>). Wi‑Fi alone does <strong>not</strong> open the website.</li>
+                <li>Turn <strong>mobile data off</strong>.</li>
+                <li>If the phone shows <strong>Sign in to network</strong>, tap it — ClassDrop should open. Otherwise scan the <strong>Room QR</strong> or type <code>http://192.168.137.1:8080</code>.</li>
+                <li>Enter your name and join.</li>
             </ol>
-            <p id="status-line" class="hint">Checking connection to host…</p>
+            <p id="status-line" class="hint">Checking connection…</p>
             <p id="join-url-line" class="hint"></p>
             <a id="btn-join-now" class="btn btn-primary" href="/">Open join page</a>
-        </div>
+        </section>
 
-        <div class="card prose">
-            <h2>If it still fails</h2>
+        <section class="card prose">
+            <h2>Still stuck?</h2>
             <ul>
-                <li>Confirm you are on the teacher hotspot — not campus Wi‑Fi.</li>
-                <li>Type the IP manually; do not rely on cellular when opening a QR link.</li>
-                <li>Ask the host to confirm Mode is <strong>HOTSPOT</strong> and the banner says <strong>OFFLINE READY</strong>.</li>
-                <li>Ask the host to run the firewall allow script once.</li>
+                <li>Use the teacher hotspot — not campus Wi‑Fi.</li>
+                <li>Ask the host for <strong>OFFLINE READY</strong> on the laptop.</li>
+                <li>Ask the host to run <strong>Fix Firewall</strong> as Administrator once (required or the page never loads).</li>
+                <li>Type the URL manually in Chrome: <code>http://192.168.137.1:8080</code></li>
             </ul>
-        </div>
+        </section>
 
-        <footer class="footer">
-            <a href="/">Join room</a> &bull;
-            <a href="/about">About</a> &bull;
+        <footer class="site-foot">
+            <a href="/">Join</a>
+            <a href="/about">About</a>
             <a href="/privacy">Privacy</a>
         </footer>
     </div>
@@ -60,16 +58,16 @@
             const data = await resp.json();
             if (data.ok) {
                 status.textContent = data.hotspotAvailable
-                    ? "Host hotspot detected. You are on the local ClassDrop network."
-                    : "Reached ClassDrop host. Prefer teacher Mobile Hotspot when campus Wi‑Fi is isolated.";
+                    ? "Host hotspot is up. You are on the ClassDrop network."
+                    : "Reached the host. Prefer teacher hotspot when campus Wi‑Fi isolates clients.";
                 if (data.joinUrl) {
-                    joinLine.innerHTML = "Join URL: <code>" + data.joinUrl + "</code>"
-                        + (data.roomCode ? " · Room code: <strong>" + data.roomCode + "</strong>" : "");
+                    joinLine.innerHTML = "Session: <code>" + data.joinUrl + "</code>"
+                        + (data.roomCode ? " · code <strong>" + data.roomCode + "</strong>" : "");
                     btn.href = data.roomCode ? ("/r/" + data.roomCode) : "/";
                 }
             }
         } catch (e) {
-            status.textContent = "Could not reach /network-status. Stay on teacher Wi‑Fi and open http://192.168.137.1:8080";
+            status.textContent = "Could not reach the host. Stay on teacher Wi‑Fi and open http://192.168.137.1:8080";
         }
     })();
     </script>

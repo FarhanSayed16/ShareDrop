@@ -110,13 +110,13 @@
     }
     refreshSessionInfo();
 
-    // Local path self-check for offline troubleshooting
+    // Keep join screen calm — technical URLs live on /connect only
     (async function probeNetworkStatus() {
         try {
             const resp = await fetch("/network-status");
             if (!resp.ok) return;
             const data = await resp.json();
-            if (data && data.offlineTip && offlineBanner && offlineBanner.style.display !== "none") {
+            if (data && data.offlineTip && offlineBanner) {
                 offlineBanner.title = data.offlineTip;
             }
         } catch (_) {}
@@ -182,8 +182,8 @@
                 }
             } catch (_) {}
 
-            connectedUser.textContent = `Joined as ${deviceName}`;
-            sessionCodeBadge.textContent = `Code: ${currentRoomCode}`;
+            connectedUser.textContent = deviceName;
+            sessionCodeBadge.textContent = currentRoomCode;
             if (data.internetShare && internetBanner) {
                 internetBanner.style.display = "block";
                 if (offlineBanner) offlineBanner.style.display = "none";
@@ -445,7 +445,7 @@
 
     function renderFileList(files) {
         if (!files || files.length === 0) {
-            fileListContainer.innerHTML = '<p class="empty-hint">No files shared yet. Be the first to drop one!</p>';
+            fileListContainer.innerHTML = '<p class="empty">No files shared yet.</p>';
             return;
         }
 
@@ -469,8 +469,8 @@
                         </div>
                     </div>
                     <div class="file-item-actions">
-                        ${f.previewable ? `<button type="button" class="btn btn-secondary btn-small" data-preview="${previewUrl}">Preview</button>` : ""}
-                        <a href="${downloadUrl}" class="btn btn-primary btn-small download-btn" download="${escapeHtml(f.originalName)}">
+                        ${f.previewable ? `<button type="button" class="btn btn-ghost btn-sm" data-preview="${previewUrl}">Preview</button>` : ""}
+                        <a href="${downloadUrl}" class="btn btn-primary btn-sm download-btn" download="${escapeHtml(f.originalName)}">
                             ⬇ Download
                         </a>
                     </div>
@@ -492,7 +492,7 @@
 
     function renderClipboardList(snippets) {
         if (!snippets || snippets.length === 0) {
-            clipboardList.innerHTML = '<p class="empty-hint" style="padding: 10px;">No snippets shared yet.</p>';
+            clipboardList.innerHTML = '<p class="empty" style="padding: 10px;">No snippets yet.</p>';
             return;
         }
 
@@ -503,7 +503,7 @@
                 <div class="snippet-card">
                     <div class="snippet-header">
                         <span class="snippet-meta"><strong>${escapeHtml(s.deviceName)}</strong> &bull; <span class="badge badge-subtle">${escapeHtml(langBadge)}</span></span>
-                        <button class="btn btn-secondary btn-small copy-btn" onclick="copySnippetText(this)">Copy</button>
+                        <button class="btn btn-ghost btn-sm copy-btn" onclick="copySnippetText(this)">Copy</button>
                     </div>
                     <pre class="snippet-body"><code>${escapeHtml(s.body)}</code></pre>
                 </div>
