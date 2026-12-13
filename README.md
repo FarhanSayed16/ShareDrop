@@ -1,224 +1,142 @@
-# ClassDrop — Offline Classroom File & Code Sharing Hub
+# ClassDrop
 
-> *"In the room, in the browser, off the cloud."*
+**Offline classroom file & clipboard sharing** — the teacher laptop is the hub; students join from any browser. No app install. No cloud upload for local sessions.
 
-**Author**: Farhan Sayed  
-**Course**: Master of Computer Applications (MCA), K. J. Somaiya Institute of Management (KJSIM)  
-**Academic Year**: 2026–2027  
-**Technology**: Java 17+ · Swing GUI · JDK `HttpServer` · MySQL 8 JDBC · Vanilla HTML5/CSS3/JS · Pure-Java QR (`io.nayuki:qrcodegen`)
+> Files stay on the host. Students open a link, enter a room code, and share.
 
----
-
-## 1. Problem & Context
-
-In campus classrooms (such as Somaiya Vidyavihar), sharing large assignment PDFs, datasets, screenshots, or code snippets across laptops and mobile phones presents severe hurdles:
-1. **Campus Wi-Fi Client Isolation**: Campus enterprise APs enforce client isolation, blocking peer-to-peer device discovery and pinging between student devices.
-2. **Slow/Restricted Cloud Sharing**: Cloud services (Google Drive, WhatsApp) consume cellular data, require logins, have cloud upload delays, and expose classroom data to third-party servers.
-3. **ToffeeShare Limitations in Campus**: While ToffeeShare is popular for P2P WebRTC sharing, WebRTC STUN/TURN handshakes fail under strict symmetric campus firewalls.
-
-**ClassDrop Solution**: The presenter's laptop acts as the localized host hub via **Windows Mobile Hotspot** (`192.168.137.1`) or local LAN. Students connect over Wi-Fi without installing any app, navigate to `http://192.168.137.1:8080` (or scan the on-screen QR code), enter a 6-digit room code, and instantly share files and code snippets with zero cloud dependency.
+**Stack:** Java 17 · Swing host UI · JDK `HttpServer` · MySQL 8 (optional) · HTML/CSS/JS student client · Nayuki QR
 
 ---
 
-## 2. Architecture & Data Flow
+## Screenshots
 
-```
-                      +-----------------------------------+
-                      |         Student Devices           |
-                      | (Chrome / Safari / Edge Browsers) |
-                      +-----------------+-----------------+
-                                        | HTTP (Port 8080)
-                                        | Zero-install Web Client
-                                        v
-+---------------------------------------------------------------------------------+
-|                         Host Laptop (ClassDrop Application)                     |
-|                                                                                 |
-|  +-------------------------+      +------------------------------------------+  |
-|  |    Swing Desktop UI     |      |        JDK Built-in HttpServer           |  |
-|  | - Live Transfers (EMA)  |      | - Port 8080, 16-thread bounded pool      |  |
-|  | - Connected Devices     |      | - Streaming 64 KB chunk buffer           |  |
-|  | - Shared Clipboard tab  |      | - Token authentication & 410 auto-expiry |  |
-|  | - History & Search tab  |<---->| - Nayuki algorithmic QR engine           |  |
-|  | - System Logs & Stats   |      +--------------------+---------------------+  |
-|  +-------------------------+                           |                        |
-|                                                        v                        |
-|  +---------------------------------------------------------------------------+  |
-|  |                           Service Layer                                   |  |
-|  | - RoomService (Session lifecycle, 6-digit generator, brute-force lockout) |  |
-|  | - FileService (64 KB chunk streaming to data/<session_id>/, 100 MB cap)   |  |
-|  | - ClipboardService (64 KB body cap, code language tagging, listeners)     |  |
-|  | - SnapshotService (Java Object Serialization -> session.ser)              |  |
-|  | - CleanupTask (Scheduled daemon every 30s: timeout, purge disk on exit)   |  |
-|  +-------------------------------------+-------------------------------------+  |
-|                                        |                                        |
-|                                        v                                        |
-|  +---------------------------------------------------------------------------+  |
-|  |                  Persistence Layer (MySQL 8 JDBC)                         |  |
-|  | - ConnectionFactory (graceful fallback to in-memory if MySQL offline)     |  |
-|  | - SessionRepository, DeviceRepository, TransferRepository, SnippetRepo   |  |
-|  | - Parameterized SQL queries (PreparedStatement, SQL-injection proof)      |  |
-|  | - StatsService (real-time COUNT, SUM aggregate queries)                   |  |
-|  +---------------------------------------------------------------------------+  |
-+---------------------------------------------------------------------------------+
-```
+### Host desktop
+
+<p align="center">
+  <img src="project_images/host-main.png" alt="ClassDrop host — room code, QR, live transfers" width="820" />
+</p>
+
+<p align="center">
+  <img src="project_images/host-mode-select.png" alt="Mode selector — Hotspot, LAN, Internet" width="520" />
+  &nbsp;
+  <img src="project_images/host-connect-help.png" alt="How students connect offline" width="420" />
+</p>
+
+### Student web (phone)
+
+<p align="center">
+  <img src="project_images/student-join.jpeg" alt="Join room on phone" width="280" />
+  &nbsp;
+  <img src="project_images/student-room.jpeg" alt="Share and download files in the room" width="280" />
+</p>
 
 ---
 
-## 3. MCA Java Syllabus Implementation
+## Why ClassDrop
 
-| Syllabus Concept | ClassDrop Implementation |
-|---|---|
-| **Inheritance & Polymorphism** | Abstract class `SharedItem` extended by `ImageFile`, `DocumentFile`, and `CodeSnippet`. Polymorphic dispatch on `getKind()` and `getContentType()`. |
-| **Interfaces** | `Transferable` implemented by `SharedItem`. `SessionListener` for event callbacks across server, services, and GUI. |
-| **Multithreading** | JDK `HttpServer` configured with `Executors.newFixedThreadPool(16)`. Daemon scheduled executor in `CleanupTask` running every 30s. |
-| **Synchronization** | Static `activeUserCount` on `RoomSession` with `synchronized` increment/decrement methods. Synchronized session collection access. |
-| **Custom Exceptions** | Hierarchy under `ClassDropException`: `InvalidRoomCodeException`, `FileTooLargeException`, `TransferFailedException`, `SessionExpiredException`. |
-| **Method Overloading** | Overloaded `FileService.send(Path)` and `FileService.send(Path, String roomCode)`. Multiple constructors across models and repositories. |
-| **Collections & Generics** | `CopyOnWriteArrayList<Device>`, `ConcurrentHashMap<String, AtomicInteger>`, `List<SharedItem>`, `List<TransferRecord>`. |
-| **File I/O & Streaming** | 64 KB buffer chunk-by-chunk streaming directly to network socket without loading entire files into memory (`readAllBytes()` banned). |
-| **Java Object Serialization** | `SessionSnapshot implements Serializable` with `ObjectOutputStream` / `ObjectInputStream` for checkpoint recovery across app restarts. |
-| **JDBC & SQL** | Parameterized `PreparedStatement` queries in `SessionRepository`, `DeviceRepository`, `TransferRepository`, and `SnippetRepository`. |
-| **Swing GUI** | Dark-themed `JFrame`, `JTabbedPane`, `JTable` with custom table models (`TransferTableModel` with 50-sample EMA speed calculation, `DeviceTableModel`), `JTextField`, `JLabel`. |
+Campus Wi‑Fi often isolates clients (phones cannot talk to each other). Cloud drives burn mobile data and leave classroom files on third-party servers. ClassDrop turns the **presenter laptop** into a local hub:
+
+| Mode | When to use | Students open |
+|------|-------------|---------------|
+| **HOTSPOT** | Reliable offline classroom (recommended) | `http://192.168.137.1:8080` |
+| **LAN** | Same private Wi‑Fi / lab LAN | `http://<host-ip>:8080` |
+| **INTERNET** | Phones cannot join hotspot | Public tunnel URL + passphrase |
 
 ---
 
-## 4. Quick Start
+## Quick start
 
-### Prerequisites
-- **JDK 17 or higher** (OpenJDK, Temurin, or Oracle JDK)
-- **MySQL 8** (Optional; ClassDrop features **graceful degradation** and runs 100% in-memory if MySQL is offline)
-- Windows 10/11 (with Mobile Hotspot capability for offline classroom environments)
+**Requirements:** JDK 17+, Windows 10/11 (for Mobile Hotspot). MySQL 8 optional — the app runs in memory if the DB is offline.
 
-### One-Click Launch (Windows)
-Double click `launch-classdrop.bat` or run:
 ```cmd
 launch-classdrop.bat
 ```
 
-### Manual Maven Build & Run
+Or:
+
 ```bash
-# 1. Build and run all tests
-mvn clean test
-
-# 2. Package into self-contained fat JAR
 mvn clean package
-
-# 3. Launch application
 java -jar target/classdrop-1.0.0.jar
 ```
 
----
+### Classroom (offline hotspot)
 
-## 5. Classroom Setup (Somaiya Campus Isolation Bypass)
+1. Turn on **Windows Mobile Hotspot**.
+2. Launch ClassDrop → Mode **HOTSPOT** → wait for **OFFLINE READY**.
+3. Once: run `scripts/allow-firewall-8080.bat` as Administrator.
+4. Students join the hotspot Wi‑Fi, turn **mobile data off**, scan the Room QR (or open `http://192.168.137.1:8080`).
+5. Enter the 6-digit room code and a display name.
 
-**This is the real offline path.** Students must use the teacher hotspot — staying only on campus Wi‑Fi usually fails (client isolation).
+Use **How Students Connect** / **Copy Invite Pack** in the host UI for the exact script.
 
-1. Host: enable **Mobile Hotspot** (ClassDrop → **Open Hotspot Settings**, or `scripts/open-mobile-hotspot-settings.bat`).
-2. Host: launch ClassDrop → Mode **HOTSPOT** → wait for **OFFLINE READY**.
-3. Host (once): run `scripts/allow-firewall-8080.bat` as Administrator.
-4. Students: join the teacher hotspot Wi‑Fi, **turn OFF mobile data**, scan QR (or open `http://192.168.137.1:8080`).
-5. If stuck: open `http://192.168.137.1:8080/connect` on the phone.
+### Same Wi‑Fi (LAN)
 
-Use **How Students Connect** / **Copy Invite Pack** in the Swing UI for the exact classroom script.
+Set Mode to **LAN**. Students open the Direct URL shown on the host (for example `http://192.168.0.106:8080/r/610127`). The hotspot confirmation checkbox is **not** required in LAN mode.
 
-Full offline plan (complete): [docs/FULL_OFFLINE_CONNECTION_PLAN.md](docs/FULL_OFFLINE_CONNECTION_PLAN.md)  
-Cheat sheet: [docs/OFFLINE_CHEAT_SHEET.md](docs/OFFLINE_CHEAT_SHEET.md) · Airplane viva demo: [docs/VIVA_AIRPLANE_MODE_DEMO.md](docs/VIVA_AIRPLANE_MODE_DEMO.md)  
-Reverse phone-hotspot mode: [docs/PHONE_HOTSPOT_REVERSE_MODE.md](docs/PHONE_HOTSPOT_REVERSE_MODE.md)
+### Internet Share (optional)
 
-### Students on Somaiya Wi-Fi / mobile data (Internet Share)
+Mode **INTERNET** + room passphrase. Needs host uplink and `cloudflared`. See [docs/INTERNET_SHARE_GUIDE.md](docs/INTERNET_SHARE_GUIDE.md).
 
-Only if phones **cannot** join the hotspot: Mode **INTERNET** + passphrase. Needs host uplink + `cloudflared`. See [docs/INTERNET_SHARE_GUIDE.md](docs/INTERNET_SHARE_GUIDE.md).
+More detail: [docs/FULL_OFFLINE_CONNECTION_PLAN.md](docs/FULL_OFFLINE_CONNECTION_PLAN.md) · [docs/OFFLINE_CHEAT_SHEET.md](docs/OFFLINE_CHEAT_SHEET.md)
 
 ---
 
-## 6. Database Schema (`schema.sql`)
+## Features
 
-```sql
-CREATE DATABASE IF NOT EXISTS classdrop;
-USE classdrop;
+- **6-digit rooms** with QR join links and optional room passphrase (Internet Share)
+- **Streaming uploads/downloads** (64 KB chunks, 100 MB cap) — no full-file RAM load
+- **Classroom clipboard** for short text / code snippets
+- **Host Swing console** — live transfers, devices, history, logs, Open / Save As
+- **Snapshots** — serialize session state and restore later
+- **MySQL persistence** with automatic in-memory fallback
+- **Captive-portal bounce** helpers so phones can find the site on a “no internet” hotspot
 
--- Sessions table
-CREATE TABLE IF NOT EXISTS sessions (
-  id CHAR(36) PRIMARY KEY,
-  room_code CHAR(6) NOT NULL,
-  started_at DATETIME NOT NULL,
-  ended_at DATETIME NULL,
-  mode VARCHAR(20) NOT NULL,
-  host_ip VARCHAR(45) NOT NULL,
-  INDEX idx_sessions_started (started_at)
-);
+---
 
--- Devices table
-CREATE TABLE IF NOT EXISTS devices (
-  id CHAR(36) PRIMARY KEY,
-  session_id CHAR(36) NOT NULL,
-  display_name VARCHAR(80) NOT NULL,
-  ip_address VARCHAR(45) NULL,
-  joined_at DATETIME NOT NULL,
-  last_seen DATETIME NOT NULL,
-  CONSTRAINT fk_devices_session FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
-);
+## Architecture
 
--- Transfers table
-CREATE TABLE IF NOT EXISTS transfers (
-  id CHAR(36) PRIMARY KEY,
-  session_id CHAR(36) NOT NULL,
-  device_id CHAR(36) NOT NULL,
-  item_kind VARCHAR(20) NOT NULL,
-  original_name VARCHAR(255) NOT NULL,
-  stored_name VARCHAR(80) NOT NULL,
-  size_bytes BIGINT NOT NULL,
-  content_type VARCHAR(120) NULL,
-  direction VARCHAR(10) NOT NULL,
-  status VARCHAR(20) NOT NULL,
-  file_token CHAR(36) NULL,
-  created_at DATETIME NOT NULL,
-  INDEX idx_transfers_search (original_name, item_kind, created_at),
-  CONSTRAINT fk_transfers_session FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
-);
+```
+ Student browsers  ──HTTP :8080──►  Host laptop
+                                      │
+                    ┌─────────────────┴──────────────────┐
+                    │  Swing UI  ◄──►  JDK HttpServer     │
+                    │  Room / File / Clipboard services   │
+                    │  MySQL (optional) or in-memory      │
+                    └────────────────────────────────────┘
+```
 
--- Snippets table
-CREATE TABLE IF NOT EXISTS snippets (
-  id CHAR(36) PRIMARY KEY,
-  session_id CHAR(36) NOT NULL,
-  device_id CHAR(36) NOT NULL,
-  title VARCHAR(120) NULL,
-  language VARCHAR(40) NULL,
-  body TEXT NOT NULL,
-  created_at DATETIME NOT NULL,
-  CONSTRAINT fk_snippets_session FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
-);
+Key pieces: `RoomService`, `FileService` + `MultipartParser`, `ClipboardService`, `SnapshotService`, `CleanupTask`, JDBC repositories under `com.classdrop.db`.
+
+---
+
+## Database (optional)
+
+Schema lives in `schema.sql` (`sessions`, `devices`, `transfers`, `snippets`). If MySQL is unreachable, repositories degrade gracefully and the classroom session continues in memory.
+
+---
+
+## Project layout
+
+```
+src/main/java/com/classdrop/   # Java host + HTTP API
+src/main/resources/web/        # Student UI (index.html, app.css, app.js)
+scripts/                       # Hotspot / firewall helpers
+docs/                          # Setup & connection guides
+project_images/                # README screenshots
 ```
 
 ---
 
-## 7. Viva Q&A Cheat Sheet
+## Known limits
 
-1. **Why not WebRTC like ToffeeShare?**
-   *Answer*: ToffeeShare relies on WebRTC peer-to-peer data channels. WebRTC requires external STUN/TURN servers on the public Internet for NAT traversal, which fails under Somaiya's strict symmetric NAT/firewall. Furthermore, ClassDrop is designed for syllabus evaluation of client-server network architecture, socket streaming, thread pools, synchronized state, and JDBC persistence on the host laptop.
-2. **How is large file upload handled without OutOfMemoryError?**
-   *Answer*: ClassDrop never reads files completely into RAM. `MultipartParser` uses a continuous sliding boundary buffer that streams incoming chunks (64 KB) directly into a staged disk file. Downloads stream byte chunks directly from disk to the HTTP output stream.
-3. **What happens if MySQL is not running during a classroom presentation?**
-   *Answer*: `ConnectionFactory.isAvailable()` detects database connectivity. If MySQL is offline, all repository operations gracefully fall back to in-memory mode without throwing unhandled exceptions or crashing the GUI.
-4. **How are mobile screens kept awake during file uploads?**
-   *Answer*: The web client includes `NoSleep.min.js`, which activates when the student joins the room to prevent mobile OS screen sleep from interrupting transfer streams.
+- Campus enterprise Wi‑Fi with client isolation usually needs **Hotspot**, not LAN-only.
+- Internet Share depends on a working tunnel (`cloudflared`); a dead tunnel surfaces as a Cloudflare error, not ClassDrop.
+- HTTPS on the local hub is out of scope for the local MVP.
+
+Enhancement history: [docs/ENHANCEMENT_PLAN.md](docs/ENHANCEMENT_PLAN.md)
 
 ---
 
-## 8. Known Limitations & Enhancement Track
+## License / author
 
-**Shipped in MVP v1.0.0**
-- Offline LAN/Hotspot hub, 6-digit rooms, QR, streaming uploads/downloads, clipboard, Swing host UI, MySQL with in-memory fallback, snapshots, JUnit suite.
-- **Internet Share**: public HTTPS tunnel + mandatory room passphrase for outside-network joins.
-
-**Enhancement Plan C delivered** (see [docs/ENHANCEMENT_PLAN.md](docs/ENHANCEMENT_PLAN.md))
-- Host file share from Swing, `/me` + `/stats` HTTP APIs, remove/kick controls, extension blocklist, HTTP Range resume, ZIP download-all, image preview, SSE updates. **77 automated tests passing.**
-
-**Deferred / out of scope**
-- UDP/mDNS nearby discovery, optional HTTPS/TLS, cloud relay mode.
-
-### Maven note
-Apache Maven 3.8+ must be on `PATH` to rebuild (`mvn clean package`). If Maven is missing, run the prebuilt fat JAR:
-```cmd
-java -jar target\classdrop-1.0.0.jar
-```
+Built for classroom file sharing — Farhan Sayed · KJSIM MCA.
