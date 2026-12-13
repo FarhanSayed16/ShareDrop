@@ -79,11 +79,14 @@
                 passphraseGroup.style.display = sessionRequiresPassphrase ? "block" : "none";
             }
             const isInternet = !!(info.active && info.internetShare);
+            const modeName = (info.mode || "").toString().toUpperCase();
+            // Hotspot-only tip: LAN / Internet Share do not need the mobile-data checkbox.
+            const isHotspot = !!(info.active && !isInternet && modeName === "HOTSPOT");
             if (internetBanner) {
                 internetBanner.style.display = isInternet ? "block" : "none";
             }
             if (offlineBanner) {
-                offlineBanner.style.display = (info.active && !isInternet) ? "block" : "none";
+                offlineBanner.style.display = isHotspot ? "block" : "none";
             }
             const trouble = document.getElementById("connect-troubleshoot");
             if (trouble) {
@@ -91,10 +94,10 @@
             }
             const offlineConfirmGroup = document.getElementById("offline-confirm-group");
             if (offlineConfirmGroup) {
-                offlineConfirmGroup.style.display = isInternet ? "none" : "block";
+                offlineConfirmGroup.style.display = isHotspot ? "block" : "none";
             }
             const offlineConfirm = document.getElementById("offline-confirm");
-            if (offlineConfirm && !isInternet) {
+            if (offlineConfirm && isHotspot) {
                 try {
                     if (sessionStorage.getItem("classdrop_offline_ok") === "1") {
                         offlineConfirm.checked = true;
@@ -102,8 +105,7 @@
                 } catch (_) {}
             }
         } catch (_) {
-            // Assume local offline join if session-info fails
-            if (offlineBanner) offlineBanner.style.display = "block";
+            // Keep join usable if session-info fails — do not force hotspot checkbox on LAN.
             const trouble = document.getElementById("connect-troubleshoot");
             if (trouble) trouble.style.display = "block";
         }
@@ -140,12 +142,14 @@
         }
         const offlineConfirm = document.getElementById("offline-confirm");
         const offlineConfirmGroup = document.getElementById("offline-confirm-group");
-        const needsOfflineConfirm = !offlineConfirmGroup || offlineConfirmGroup.style.display !== "none";
-        if (needsOfflineConfirm && offlineConfirm && !offlineConfirm.checked) {
+        const hotspotConfirmVisible = offlineConfirmGroup
+            && offlineConfirmGroup.style.display !== "none"
+            && getComputedStyle(offlineConfirmGroup).display !== "none";
+        if (hotspotConfirmVisible && offlineConfirm && !offlineConfirm.checked) {
             showError("Confirm you are on the teacher hotspot and mobile data is OFF, then try again.");
             return;
         }
-        if (offlineConfirm && offlineConfirm.checked) {
+        if (hotspotConfirmVisible && offlineConfirm && offlineConfirm.checked) {
             try { sessionStorage.setItem("classdrop_offline_ok", "1"); } catch (_) {}
         }
 

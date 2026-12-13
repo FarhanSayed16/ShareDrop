@@ -33,10 +33,7 @@ body {
     min-height: 100vh;
     padding: 0;
     line-height: 1.5;
-    background:
-        radial-gradient(900px 480px at 85% 10%, rgba(255, 90, 78, 0.16), transparent 55%),
-        radial-gradient(700px 420px at 0% 100%, rgba(244, 241, 234, 0.05), transparent 50%),
-        linear-gradient(165deg, #101624 0%, var(--ink) 42%, #181F32 100%);
+    background: var(--ink);
 }
 
 .shell {
@@ -82,13 +79,11 @@ body {
 .wordmark::after {
     content: "";
     display: block;
-    width: 3rem;
-    height: 4px;
+    width: 2.5rem;
+    height: 3px;
     margin-top: 14px;
     background: var(--coral);
-    border-radius: 999px;
-    transform-origin: left center;
-    animation: markIn 500ms 80ms ease-out both;
+    border-radius: 2px;
 }
 
 .lede {
@@ -127,11 +122,10 @@ body {
 
 /* Panels */
 .panel {
-    background: rgba(28, 36, 56, 0.92);
+    background: var(--ink-elevated);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     padding: 22px 18px 20px;
-    backdrop-filter: blur(8px);
 }
 
 .panel h2 {
@@ -221,7 +215,7 @@ textarea:focus,
     align-items: center;
     justify-content: center;
     border: 1.5px solid transparent;
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     font-family: var(--font);
     font-size: 0.98rem;
     font-weight: 700;
@@ -348,7 +342,7 @@ textarea:focus,
     font-size: 0.84rem;
     font-weight: 700;
     padding: 6px 11px;
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--coral);
     color: #fff;
     border: none;
@@ -372,8 +366,8 @@ textarea:focus,
 }
 
 .drop {
-    border: 1.5px dashed rgba(255, 90, 78, 0.45);
-    background: var(--coral-wash);
+    border: 1.5px dashed rgba(255, 90, 78, 0.4);
+    background: var(--ink);
     padding: 24px 14px;
     text-align: center;
     margin-bottom: 14px;
@@ -385,7 +379,7 @@ textarea:focus,
 .drop:hover,
 .drop.dragover {
     border-color: var(--coral);
-    background: rgba(255, 90, 78, 0.22);
+    background: rgba(255, 90, 78, 0.08);
 }
 
 .drop-title {
@@ -590,7 +584,7 @@ textarea:focus,
 .badge-subtle {
     font-size: 0.72rem;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: 6px;
     border: 1px solid var(--line-strong);
     color: var(--pearl-mute);
 }
@@ -649,17 +643,17 @@ textarea:focus,
 .header h1::after {
     content: "";
     display: block;
-    width: 2.75rem;
-    height: 4px;
+    width: 2.5rem;
+    height: 3px;
     margin-top: 12px;
     background: var(--coral);
-    border-radius: 999px;
+    border-radius: 2px;
 }
 .tagline { color: var(--pearl-mute); margin-top: 12px; font-size: 1rem; }
 .support-line { color: var(--pearl-faint); margin-top: 4px; font-size: 0.9rem; }
 
 .card {
-    background: rgba(28, 36, 56, 0.92);
+    background: var(--ink-elevated);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     padding: 18px;
