@@ -1,0 +1,51 @@
+@startuml ClassDrop_Simple_Flow
+' Simple classroom flow — easy to explain / print
+' Render: plantuml 04-simple-classroom-flow.puml
+
+title ClassDrop — Simple Flow\nHow students connect and share files (offline)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 14
+skinparam activity {
+  BackgroundColor #E8F1FB
+  BorderColor #2B6CB0
+  FontColor #1A202C
+  DiamondBackgroundColor #FFF4E5
+  DiamondBorderColor #C05621
+}
+skinparam ArrowColor #2C3E50
+skinparam note {
+  BackgroundColor #F7FAFC
+  BorderColor #A0AEC0
+}
+
+start
+
+:1. Teacher opens **ClassDrop**\non the laptop;
+:2. Teacher turns on\n**Mobile Hotspot**;
+:3. Server starts on\n**http://192.168.137.1:8080**;
+
+:4. Student joins teacher Wi‑Fi\n(turn **mobile data OFF**);
+:5. Student opens link / scans **Room QR**;
+:6. Student enters **room code + name**\nand taps **Join**;
+
+:7. Student **uploads** a file\n(PDF / image / notes);
+
+:8. File is saved on teacher laptop\nin folder **data / session**;
+
+:9. Other students (or teacher)\n**download / open** the same file;
+
+stop
+
+legend right
+  <b>Remember</b>
+  | Step | Idea |
+  | 1–3 | Teacher laptop = classroom server |
+  | 4–6 | Phone connects on hotspot (no internet needed) |
+  | 7–8 | File goes to **disk**, not to the cloud |
+  | 9 | Everyone reads it back over HTTP |
+endlegend
+
+@enduml

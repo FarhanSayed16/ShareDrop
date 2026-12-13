@@ -137,6 +137,24 @@ Enhancement history: [docs/ENHANCEMENT_PLAN.md](docs/ENHANCEMENT_PLAN.md)
 
 ---
 
+## Documentation pack
+
+| Document | Purpose |
+|----------|---------|
+| [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) | Full project detail report |
+| [docs/VIVA_EXAMINER_ANSWERS.md](docs/VIVA_EXAMINER_ANSWERS.md) | Oral exam talking points |
+| [docs/diagrams/01-system-architecture.puml](docs/diagrams/01-system-architecture.puml) | PlantUML source — system architecture |
+| [docs/diagrams/ClassDrop_System_Architecture.png](docs/diagrams/ClassDrop_System_Architecture.png) | Ready-to-print architecture figure |
+| [docs/diagrams/02-core-class-model.puml](docs/diagrams/02-core-class-model.puml) | PlantUML source — core class model |
+| [docs/diagrams/ClassDrop_Core_Class_Model.png](docs/diagrams/ClassDrop_Core_Class_Model.png) | Ready-to-print class model figure |
+| [docs/diagrams/04-simple-classroom-flow.puml](docs/diagrams/04-simple-classroom-flow.puml) · [PNG](docs/diagrams/ClassDrop_Simple_Flow.png) | **Easy** step flow (print this) |
+| [docs/diagrams/05-simple-where-data-lives.puml](docs/diagrams/05-simple-where-data-lives.puml) · [PNG](docs/diagrams/ClassDrop_Where_Data_Lives.png) | **Easy** where data lives (print this) |
+| [docs/diagrams/03-data-flow-and-offline-connect.puml](docs/diagrams/03-data-flow-and-offline-connect.puml) · [PNG](docs/diagrams/ClassDrop_Data_Flow_Offline.png) | Detailed sequence (optional) |
+
+PlantUML sources stay separate from the report body. Print the PNGs, or re-render from the `.puml` files if you edit them.
+
+---
+
 ## License / author
 
 Built for classroom file sharing — Farhan Sayed · KJSIM MCA.

@@ -1,0 +1,194 @@
+@startuml ClassDrop_Core_Class_Model
+' ClassDrop — Core Class Model (print this figure separately)
+' Render: plantuml 02-core-class-model.puml   OR paste into plantuml.com
+
+title ClassDrop — Core Class Model\nDomain, Services, and HTTP Boundary
+
+skinparam backgroundColor #F7F8FA
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #2C3E50
+
+skinparam package {
+  BackgroundColor #EEF2F6
+  BorderColor #4A5568
+  FontColor #1A202C
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2B6CB0
+  HeaderBackgroundColor #2B6CB0
+  HeaderFontColor #FFFFFF
+  FontColor #1A202C
+  AttributeFontColor #2D3748
+  RoundCorner 4
+}
+
+skinparam interface {
+  BackgroundColor #F0FFF4
+  BorderColor #276749
+  HeaderBackgroundColor #276749
+  HeaderFontColor #FFFFFF
+}
+
+skinparam abstractClass {
+  BackgroundColor #FFFAF0
+  BorderColor #C05621
+  HeaderBackgroundColor #C05621
+  HeaderFontColor #FFFFFF
+}
+
+skinparam enum {
+  BackgroundColor #FAF5FF
+  BorderColor #6B46C1
+  HeaderBackgroundColor #6B46C1
+  HeaderFontColor #FFFFFF
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D69E2E
+}
+
+package "model" {
+
+  enum NetworkMode {
+    LAN
+    HOTSPOT
+    RELAY
+  }
+
+  interface Transferable {
+    + getId(): String
+    + getSizeBytes(): long
+  }
+
+  abstract class SharedItem {
+    - id: String
+    - originalName: String
+    - sizeBytes: long
+    - uploaderDeviceId: String
+    - createdAt: LocalDateTime
+    + {abstract} getKind(): String
+    + getStoredPath(): Path
+  }
+
+  class ImageFile
+  class DocumentFile
+  class CodeSnippet
+
+  class RoomSession {
+    - roomCode: String
+    - mode: NetworkMode
+    - hostIp: String
+    - hostToken: String
+    - passphrase: String
+    + addItem(SharedItem): void
+    + isInternetShare(): boolean
+  }
+
+  class Device {
+    - id: String
+    - displayName: String
+    - token: String
+  }
+
+  class TransferRecord {
+    - direction: String
+    - status: String
+    - sizeBytes: long
+  }
+}
+
+package "service" {
+  class RoomService {
+    + createSession(...): RoomSession
+    + join(...): Device
+  }
+
+  class FileService {
+    + storeUpload(...): SharedItem
+    + send(Path): SharedItem
+    + openStream(...): InputStream
+  }
+
+  class ClipboardService
+  class NetworkInfoService {
+    + getPreferredIP(): String
+    + isHotspotAvailable(): boolean
+    + detectMode(ip): NetworkMode
+  }
+
+  interface SessionListener {
+    + onTransfer(...): void
+    + onDeviceJoined(...): void
+  }
+}
+
+package "server" {
+  class ClassDropServer {
+    + start(port): void
+    + stop(): void
+  }
+
+  class JoinHandler
+  class UploadHandler
+  class DownloadHandler
+  class FilesHandler
+}
+
+package "entry" {
+  class App {
+    + {static} main(args): void
+  }
+}
+
+SharedItem ..|> Transferable
+ImageFile --|> SharedItem
+DocumentFile --|> SharedItem
+CodeSnippet --|> SharedItem
+
+RoomSession "1" o-- "0..*" SharedItem
+RoomSession "1" o-- "0..*" Device
+RoomSession --> NetworkMode
+RoomSession ..> TransferRecord : records
+
+RoomService --> RoomSession
+FileService --> RoomService
+FileService --> SharedItem
+NetworkInfoService --> NetworkMode
+
+ClassDropServer --> JoinHandler
+ClassDropServer --> UploadHandler
+ClassDropServer --> DownloadHandler
+ClassDropServer --> FilesHandler
+JoinHandler --> RoomService
+UploadHandler --> FileService
+DownloadHandler --> FileService
+FilesHandler --> FileService
+
+App --> ClassDropServer
+App --> RoomService
+App --> FileService
+App --> NetworkInfoService
+
+RoomService ..> SessionListener : notifies
+FileService ..> SessionListener : notifies
+
+note right of SharedItem
+  Inheritance + polymorphism:
+  getKind() / content handling
+  differ per concrete type.
+end note
+
+note bottom of ClassDropServer
+  Binds 0.0.0.0:8080
+  Thread pool serves handlers
+  concurrently (multithreading).
+end note
+
+@enduml

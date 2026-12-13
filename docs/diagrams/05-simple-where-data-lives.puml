@@ -1,0 +1,40 @@
+@startuml ClassDrop_Where_Data_Lives
+' Ultra-simple storage picture for viva
+
+title ClassDrop — Where Does the File Live?
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 15
+skinparam package {
+  BackgroundColor #F7FAFC
+  BorderColor #4A5568
+  FontStyle bold
+}
+skinparam rectangle {
+  BackgroundColor #E8F1FB
+  BorderColor #2B6CB0
+  FontColor #1A202C
+  RoundCorner 10
+}
+skinparam ArrowColor #2C3E50
+
+rectangle "**1. Student phone**\nBrowser only\n(sends / receives over Wi‑Fi)" as Phone
+
+rectangle "**2. ClassDrop on laptop**\nHTTP server :8080\nChecks room code + token" as Server
+
+rectangle "**3. Laptop disk**\nFolder: data / session\n**Real file bytes stored here**" as Disk #E6FFFA
+
+rectangle "**4. RAM (live room)**\nWho joined + file names\n(not the full image bytes)" as Ram #FFF5F5
+
+Phone -down-> Server : Wi‑Fi hotspot\nHTTP upload / download
+Server -down-> Disk : save / read file
+Server -right-> Ram : update room list
+
+note bottom of Disk
+  MySQL (if ON) only stores history text
+  (who uploaded what) — **not** the photo itself.
+end note
+
+@enduml

@@ -1,0 +1,114 @@
+@startuml ClassDrop_Data_Flow_Offline
+' ClassDrop — Connection + store/retrieve flow (print separately)
+' Clarifies: file BYTES on disk; RAM holds live room index/tokens only
+
+title ClassDrop — Offline Connectivity, Storage & Retrieval\n(What lives in RAM vs disk vs optional MySQL)
+
+skinparam backgroundColor #F7F8FA
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam sequenceArrowThickness 1.2
+skinparam roundCorner 6
+skinparam ParticipantPadding 12
+skinparam BoxPadding 8
+
+skinparam participant {
+  BackgroundColor #FFFFFF
+  BorderColor #2B6CB0
+  FontColor #1A202C
+}
+
+skinparam database {
+  BackgroundColor #EBF8FF
+  BorderColor #2B6CB0
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D69E2E
+  FontColor #744210
+}
+
+actor "Student Phone\n(Browser)" as Phone
+participant "Windows Hotspot\n192.168.137.1" as HS
+participant "ClassDrop Server\nHttpServer :8080" as Srv
+participant "RoomSession\n(RAM index)" as Mem
+participant "FileService" as FS
+database "Disk\ndata/<sessionId>/" as Disk
+database "MySQL\n(optional metadata)" as DB
+
+== A. Offline network path (no internet required) ==
+
+note over Phone, HS
+  Teacher laptop: Mobile Hotspot ON + ClassDrop Mode HOTSPOT.
+  Phone joins hotspot Wi‑Fi; mobile data OFF.
+  Traffic stays on private hotspot LAN — not campus cloud.
+end note
+
+Phone -> HS : Associate Wi‑Fi (SSID)
+Phone -> Srv : HTTP to http://192.168.137.1:8080\n(TCP reachability established)
+Srv --> Phone : Serve join page (HTML/JS)
+
+== B. Join — session identity (RAM + optional DB) ==
+
+Phone -> Srv : POST /join { roomCode, name }
+Srv -> Mem : RoomService.join()\nvalidate code, create Device + token
+Mem --> Srv : device token
+Srv -> DB : deviceRepository.insert(...)\n(skipped if MySQL offline)
+Srv --> Phone : { token, deviceId, ... }
+
+note right of Mem
+  RAM holds the LIVE room:
+  room code, devices, tokens,
+  list of SharedItem metadata
+  (id, name, size, path pointer).
+  Not the full file bytes.
+end note
+
+== C. Upload — store bytes on DISK, index in RAM ==
+
+Phone -> Srv : POST /upload (token + file stream)
+Srv -> FS : storeUpload / stream chunks (~64 KB)
+FS -> Disk : Write file under data/<sessionId>/
+FS -> Mem : Add SharedItem (path + metadata)
+FS -> DB : transferRepository.insert(...)\n(optional metadata only)
+Srv --> Phone : upload OK
+Srv --> Mem : notify SessionListener\n(Swing host table updates)
+
+note over Disk
+  SOURCE OF TRUTH for file contents.
+  Teacher Open/Save reads this Path.
+end note
+
+== D. List & download — retrieve from DISK via RAM index ==
+
+Phone -> Srv : GET /files?token=...
+Srv -> Mem : list SharedItems in current session
+Srv --> Phone : JSON file list (names, sizes, ids)
+
+Phone -> Srv : GET /download/{id}?token=...
+Srv -> Mem : resolve SharedItem → disk Path
+Srv -> Disk : open InputStream (chunked)
+Disk --> Srv : file bytes
+Srv --> Phone : HTTP response stream
+
+== E. Why the web can look empty later ==
+
+note over Phone, Mem
+  Ending the session / closing the app clears the RAM RoomSession.
+  Browser never permanently stores classroom files.
+  New room code = new session index (old files may remain on disk
+  under the old folder, but UI only shows the active session).
+  Snapshot restore can rebuild RAM index when used.
+end note
+
+legend right
+  |= Layer |= Holds |
+  | Hotspot / HTTP | How phones reach the laptop |
+  | RAM (RoomSession) | Who joined + file catalog + tokens |
+  | Disk data/ | Actual uploaded/shared file bytes |
+  | MySQL (optional) | History / audit rows — not required to share |
+endlegend
+
+@enduml

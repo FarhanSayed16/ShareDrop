@@ -1,0 +1,113 @@
+@startuml ClassDrop_System_Architecture
+' ClassDrop — System Architecture (print this figure separately)
+' Render: plantuml 01-system-architecture.puml   OR paste into plantuml.com
+
+title ClassDrop — System Architecture\nOffline Classroom File Sharing Hub
+
+skinparam backgroundColor #F7F8FA
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 13
+skinparam roundCorner 8
+skinparam ArrowColor #2C3E50
+skinparam ArrowThickness 1.2
+
+skinparam package {
+  BackgroundColor #EEF2F6
+  BorderColor #4A5568
+  FontColor #1A202C
+  FontStyle bold
+}
+
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #2B6CB0
+  FontColor #1A202C
+  RoundCorner 6
+}
+
+skinparam database {
+  BackgroundColor #EBF8FF
+  BorderColor #2B6CB0
+}
+
+skinparam node {
+  BackgroundColor #FFFFFF
+  BorderColor #4A5568
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D69E2E
+  FontColor #744210
+}
+
+actor "Student\n(Browser)" as Student #E2E8F0
+actor "Teacher\n(Host Operator)" as Teacher #E2E8F0
+
+node "Teacher Laptop" as Host #F7FAFC {
+
+  package "Presentation" as Pres {
+    [Swing Host UI\nClassDropFrame] as UI
+  }
+
+  package "Application Services" as Svc {
+    [RoomService] as Room
+    [FileService] as Files
+    [ClipboardService] as Clip
+    [NetworkInfoService] as Net
+    [QrService] as Qr
+    [TunnelService] as Tunnel
+    [CleanupTask] as Clean
+  }
+
+  package "HTTP Layer (port 8080)" as Http {
+    [JDK HttpServer\nClassDropServer] as Server
+    [Join / Upload / Download\nClipboard / QR / Events] as Handlers
+  }
+
+  package "Persistence" as Persist {
+    [ConnectionFactory\n+ Repositories] as JDBC
+    database "MySQL 8\n(optional)" as MySQL
+    [data/<sessionId>/\nlocal file store] as Disk
+  }
+}
+
+cloud "Optional Internet Share\ncloudflared HTTPS tunnel" as CF #EDF2F7
+
+Student --> Server : HTTP\nHotspot / LAN / Tunnel
+Teacher --> UI : operate session
+UI --> Room
+UI --> Files
+UI --> Net
+Server --> Handlers
+Handlers --> Room
+Handlers --> Files
+Handlers --> Clip
+Handlers --> Qr
+Room --> JDBC
+Files --> Disk
+Files --> JDBC
+Clip --> JDBC
+JDBC --> MySQL : if available\nelse in-memory
+Tunnel ..> CF : RELAY mode only
+Server ..> Tunnel : public URL when active
+
+note right of Disk
+  Streaming I/O (~64 KB chunks)
+  Max size configurable (default 100 MB)
+end note
+
+note bottom of Net
+  Modes: HOTSPOT | LAN | RELAY(INTERNET)
+  Hotspot gateway typically 192.168.137.1
+end note
+
+legend right
+  |= Colour |= Meaning |
+  | Blue border | Runtime component |
+  | Disk / DB | Storage |
+  | Cloud | Optional path only |
+endlegend
+
+@enduml
