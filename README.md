@@ -143,6 +143,7 @@ Enhancement history: [docs/ENHANCEMENT_PLAN.md](docs/ENHANCEMENT_PLAN.md)
 |----------|---------|
 | [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) | Full project detail report |
 | [docs/VIVA_EXAMINER_ANSWERS.md](docs/VIVA_EXAMINER_ANSWERS.md) | Oral exam talking points |
+| [docs/VIVA_CODE_WALKTHROUGH.md](docs/VIVA_CODE_WALKTHROUGH.md) | Where is the code? Functions, QR, files, libraries |
 | [docs/diagrams/01-system-architecture.puml](docs/diagrams/01-system-architecture.puml) | PlantUML source — system architecture |
 | [docs/diagrams/ClassDrop_System_Architecture.png](docs/diagrams/ClassDrop_System_Architecture.png) | Ready-to-print architecture figure |
 | [docs/diagrams/02-core-class-model.puml](docs/diagrams/02-core-class-model.puml) | PlantUML source — core class model |
